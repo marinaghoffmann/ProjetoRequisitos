@@ -309,12 +309,12 @@ Gerenciamento completo do Journal individual (Diário de Bordo do Jogador)
 Descrição
 Permite ao usuário criar, consultar, editar e excluir anotações pessoais do seu diário de jogo (journal). O usuário pode associar a anotação a um jogo, anexar imagens da sessão, atribuir tags personalizadas, definir a data da jogatina e marcar sinalizações de spoiler.
 Entidades envolvidas
-Usuário, Jogo, EntradaDeJournal, AnexoJournal
+Usuário, Jogo, EntradaDeJournal, AnexoJournal, RevisaoJournal
 RN 1
 Título
 restrição de propriedade do diário
 Descrição
-O usuário possui acesso exclusivo para alterar ou excluir as entradas registradas no seu próprio journal.
+O usuário possui acesso exclusivo para alterar ou excluir as entradas registradas no seu próprio journal. Nas anotações manuais, pode consultar seu histórico textual privado e restaurar uma revisão anterior. Criação e alterações textuais preservam snapshots imutáveis de título, texto, jogo, data, tags e spoiler, com número, autor e horário. Restaurar gera uma nova revisão sem apagar as anteriores, revalida as regras atuais e mantém os anexos atuais, sem recuperar imagens excluídas. Histórico e entrada são gravados ou desfeitos na mesma transação; excluir a entrada apaga também as revisões. Entradas anteriores à implantação preservam seu estado a partir da primeira edição, sem inventar alterações passadas.
 RN 2
 Título
 gerenciamento de anexos e mídias
@@ -331,7 +331,7 @@ journal manual somente com jogos da biblioteca
 Descrição
 Uma entrada manual só pode ser associada a um jogo que esteja na biblioteca do usuário, ao criar ou ao trocar o jogo da entrada. Entradas automáticas da timeline (F-16) não passam por essa regra, e uma entrada antiga mantém o jogo mesmo que ele saia da biblioteca.
 Consultas
-consultar as entradas de journal do usuário filtrando por jogo, tag ou intervalo de datas
+consultar as entradas de journal do usuário filtrando por jogo, tag ou intervalo de datas; consultar o histórico textual privado paginado da anotação manual, da revisão mais recente à mais antiga
 Complexidade
 média
 Funcionalidade 16

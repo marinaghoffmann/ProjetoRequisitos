@@ -27,6 +27,7 @@ import com.g4.game_tracker_backend.apresentacao.compartilhado.PaginaResponse;
 import com.g4.game_tracker_backend.dominio.journal.FiltroJournal;
 import com.g4.game_tracker_backend.dominio.journal.ImagemDoJournal;
 import com.g4.game_tracker_backend.dominio.journal.TipoOrigem;
+import com.g4.game_tracker_backend.dominio.journal.RevisaoJournal;
 
 @RestController
 @RequestMapping("/api/journal/entradas")
@@ -57,6 +58,18 @@ public class JournalController {
 
     @GetMapping("/{id}")
     public ConsultarJournal.Entrada obter(@PathVariable UUID id) { return consultar.minha(id); }
+
+    @GetMapping("/{id}/revisoes")
+    public PaginaResponse<RevisaoJournal> historico(@PathVariable UUID id,
+            @RequestParam(defaultValue = "1") int pagina, @RequestParam(defaultValue = "20") int tamanho) {
+        return PaginaResponse.de(gerenciar.historico(id, pagina, tamanho));
+    }
+
+    @PostMapping("/{id}/revisoes/{numero}/restaurar")
+    public ConsultarJournal.Entrada restaurar(@PathVariable UUID id, @PathVariable int numero) {
+        gerenciar.restaurar(id, numero);
+        return consultar.minha(id);
+    }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ConsultarJournal.Entrada> criar(@RequestPart("entrada") EntradaRequest entrada,

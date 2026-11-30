@@ -13,6 +13,7 @@ import { PerfilPublicoService } from '../../core/api/perfil-publico.service';
 import { ErroApi } from '../../core/http/erro-api';
 import { ConteudoModeravelComponent } from '../moderacao/conteudo-moderavel.component';
 import { JournalEditorComponent } from './journal-editor.component';
+import { JournalHistoricoComponent } from './journal-historico.component';
 import { gradientePara, imagemSegura } from '../../shared/apresentacao-jogo';
 import { AvisosService } from '../../shared/ui/avisos.service';
 import { CabecalhoPaginaComponent } from '../../shared/ui/cabecalho-pagina.component';
@@ -22,7 +23,7 @@ const STEAM_CDN = 'https://cdn.cloudflare.steamstatic.com/steam/apps';
 
 @Component({
   selector: 'app-journal-entradas',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, JournalEditorComponent, ConteudoModeravelComponent,
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, JournalEditorComponent, JournalHistoricoComponent, ConteudoModeravelComponent,
     CabecalhoPaginaComponent, CarregandoComponent, EstadoVazioComponent],
   templateUrl: './journal-entradas.component.html',
   styleUrl: './journal-entradas.component.scss',
@@ -40,6 +41,7 @@ export class JournalEntradasComponent {
   /** true quando exibido dentro do perfil: cabeçalho compacto, no padrão das outras seções. */
   readonly embutido = input(false);
   protected readonly editor = viewChild(JournalEditorComponent);
+  protected readonly historico = viewChild(JournalHistoricoComponent);
   protected readonly jogos = signal<Pick<Jogo, 'id' | 'titulo'>[]>([]);
   protected readonly tags = signal<string[]>([]);
   protected readonly pagina = signal<Pagina<EntradaJournal> | null>(null);

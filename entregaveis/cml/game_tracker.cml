@@ -1017,6 +1017,21 @@ BoundedContext ContextoDiarioJogatina implements DiarioJogatinaSubdomain {
             String              tipoMidia
         }
 
+        // Snapshot textual imutavel, interno a entrada; sem copias de anexos.
+        ValueObject RevisaoJournal {
+            - @EntradaJournalId entradaId
+            Integer             numero
+            - @UsuarioId        autorId
+            DateTime            registradaEm
+            Integer             restauradaDe    // opcional: numero da revisao restaurada
+            - @JogoId           jogoId
+            DateTime            dataSessao
+            String              titulo
+            String              texto
+            List<String>        tags
+            Boolean             contemSpoiler
+        }
+
         enum TipoOrigem { MANUAL, AUTOMATICO }
         enum TipoEventoPlataforma { REVIEW_PUBLICADA, JOGO_ZERADO, COMPRA_CONCLUIDA }
         ValueObject EntradaJournalId { String id }
@@ -1036,6 +1051,8 @@ BoundedContext ContextoDiarioJogatina implements DiarioJogatinaSubdomain {
             @EntradaDeJournal anexarImagem(@EntradaJournalId entradaId, @UsuarioId solicitante, String urlArquivo);
             void removerAnexo(@EntradaJournalId entradaId, @UsuarioId solicitante, @AnexoJournalId anexoId);
             void excluir(@EntradaJournalId entradaId, @UsuarioId solicitante);   // apaga os anexos vinculados
+            List<@RevisaoJournal> historico(@EntradaJournalId entradaId, @UsuarioId solicitante, Integer pagina, Integer tamanho);
+            @EntradaDeJournal restaurar(@EntradaJournalId entradaId, @UsuarioId solicitante, Integer numero); // nova revisao, mesma transacao; anexos atuais preservados
         }
 
         // Padrao Decorator (GoF): IConteudoExibivel define exibir(). ConteudoOriginal devolve o texto;

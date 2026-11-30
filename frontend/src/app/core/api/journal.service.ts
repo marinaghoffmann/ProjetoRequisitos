@@ -69,6 +69,12 @@ export interface FiltrosJournal {
   origem: string;
 }
 
+export interface RevisaoJournal {
+  entradaId: string; numero: number; autorId: string; registradaEm: string; restauradaDe: number | null;
+  jogoId: string | null; dataSessao: string; titulo: string | null; texto: string;
+  tags: string[]; contemSpoiler: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class JournalService {
   private readonly http = inject(HttpClient);
@@ -108,6 +114,16 @@ export class JournalService {
   }
 
   excluir(id: string) { return this.http.delete<void>(`${this.base}/entradas/${id}`); }
+
+  historico(id: string, pagina = 1) {
+    return this.http.get<Pagina<RevisaoJournal>>(`${this.base}/entradas/${id}/revisoes`, {
+      params: new HttpParams().set('pagina', pagina).set('tamanho', 20),
+    });
+  }
+
+  restaurar(id: string, numero: number) {
+    return this.http.post<EntradaJournal>(`${this.base}/entradas/${id}/revisoes/${numero}/restaurar`, null);
+  }
 
   imagemUrl(entradaId: string, anexoId: string, revelarSpoiler = false): string {
     return `${this.base}/entradas/${entradaId}/anexos/${anexoId}${revelarSpoiler ? '?revelarSpoiler=true' : ''}`;

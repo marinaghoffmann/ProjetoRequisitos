@@ -78,6 +78,7 @@
                       @if (!publico() && entrada.editavel) {
                         <div class="entrada__acoes">
                           <button type="button" class="botao-texto" [disabled]="!!ocupada()" (click)="editor()?.abrir(entrada)">Editar</button>
+                          <button type="button" class="botao-texto" [disabled]="!!ocupada()" (click)="historico()?.abrir(entrada)">Histórico</button>
                           <button type="button" class="botao-excluir" [disabled]="!!ocupada()" (click)="excluir(entrada)">{{ ocupada() === entrada.id ? 'Excluindo…' : 'Excluir' }}</button>
                         </div>
                       }
@@ -101,3 +102,4 @@
   }
 </section>
 @if (!publico()) { <app-journal-editor (salvo)="salvo()" /> }
+@if (!publico()) { <app-journal-historico (restaurado)="salvo()" /> }
