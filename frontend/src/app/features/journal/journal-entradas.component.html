@@ -44,8 +44,21 @@
               @let entrada = reveladas().get(original.id) ?? original;
               <li>
                 <article class="entrada" [class.entrada--fundo]="!!fundoDe(entrada)" [style.background]="fundoDe(entrada)">
-                  <div class="entrada__imagem" [style.background]="capaDe(entrada) ? null : gradiente(entrada)">
-                    @if (capaDe(entrada); as capa) { <img [src]="capa" alt="" loading="lazy" /> }
+                  <div class="entrada__midia">
+                    <div class="entrada__imagem" [style.background]="capaDe(entrada) ? null : gradiente(entrada)">
+                      @if (anexoAtual(entrada); as anexo) {
+                        <a [href]="imagem(entrada, anexo.id)" target="_blank" rel="noopener" [attr.aria-label]="'Ampliar ' + anexo.nomeArquivo">
+                          <img [src]="imagem(entrada, anexo.id)" [alt]="anexo.nomeArquivo" loading="lazy" />
+                        </a>
+                      } @else if (capaDe(entrada); as capa) { <img [src]="capa" alt="" loading="lazy" /> }
+                    </div>
+                    @if (!entrada.mascarada && entrada.anexos.length > 1) {
+                      <nav class="entrada__galeria" aria-label="Imagens da sessão">
+                        <button type="button" aria-label="Imagem anterior" (click)="trocarImagem(entrada, -1)">‹</button>
+                        <span aria-live="polite">{{ indiceDaImagem(entrada) + 1 }}/{{ entrada.anexos.length }}</span>
+                        <button type="button" aria-label="Próxima imagem" (click)="trocarImagem(entrada, 1)">›</button>
+                      </nav>
+                    }
                   </div>
                   <div class="entrada__corpo">
                     <p class="entrada__jogo">
@@ -59,14 +72,6 @@
                       <button type="button" class="entrada__spoiler" [disabled]="!!ocupada()" (click)="revelar(entrada)">Esta entrada contém spoilers. Clique para mostrar.</button>
                     } @else {
                       @if (entrada.texto && entrada.texto !== entrada.titulo) { <p class="entrada__texto">{{ entrada.texto }}</p> }
-                      @if (entrada.anexos.length) {
-                        <ul class="entrada__anexos" aria-label="Imagens da sessão">
-                          @for (anexo of entrada.anexos; track anexo.id) {
-                            <li><a [href]="imagem(entrada, anexo.id)" target="_blank" rel="noopener" [attr.aria-label]="'Ampliar ' + anexo.nomeArquivo">
-                              <img [src]="imagem(entrada, anexo.id)" [alt]="anexo.nomeArquivo" loading="lazy" /></a></li>
-                          }
-                        </ul>
-                      }
                       @if (publico() && original.mascarada) { <button type="button" class="botao-texto" (click)="ocultar(entrada.id)">Ocultar spoiler</button> }
                     }
                     <footer class="entrada__rodape">

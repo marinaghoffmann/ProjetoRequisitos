@@ -8,7 +8,7 @@ import { debounceTime, finalize, map, Observable, Subscription } from 'rxjs';
 import { BibliotecaService } from '../../core/api/biblioteca.service';
 import { Jogo } from '../../core/api/catalogo.service';
 import { Pagina } from '../../core/api/forum.service';
-import { EntradaJournal, JournalService } from '../../core/api/journal.service';
+import { AnexoJournal, EntradaJournal, JournalService } from '../../core/api/journal.service';
 import { PerfilPublicoService } from '../../core/api/perfil-publico.service';
 import { ErroApi } from '../../core/http/erro-api';
 import { ConteudoModeravelComponent } from '../moderacao/conteudo-moderavel.component';
@@ -51,6 +51,7 @@ export class JournalEntradasComponent {
   protected readonly erroTags = signal<string | null>(null);
   protected readonly ocupada = signal<string | null>(null);
   protected readonly reveladas = signal(new Map<string, EntradaJournal>());
+  private readonly indicesDasImagens = signal(new Map<string, number>());
   /** Wallpapers HD da Steam já validados (carregaram de verdade), por jogo. */
   private readonly wallpapers = signal<Record<string, string>>({});
   private readonly wallpapersTentados = new Set<string>();
@@ -86,11 +87,25 @@ export class JournalEntradasComponent {
     return grupos;
   });
 
-  /** A capa do jogo ou, sem jogo, a primeira imagem da sessão (exceto spoiler mascarado). */
+  protected indiceDaImagem(entrada: EntradaJournal): number {
+    return Math.min(this.indicesDasImagens().get(entrada.id) ?? 0, Math.max(0, entrada.anexos.length - 1));
+  }
+
+  protected anexoAtual(entrada: EntradaJournal): AnexoJournal | undefined {
+    return entrada.mascarada ? undefined : entrada.anexos[this.indiceDaImagem(entrada)];
+  }
+
+  protected trocarImagem(entrada: EntradaJournal, direcao: number): void {
+    if (entrada.mascarada || entrada.anexos.length < 2) return;
+    const indice = (this.indiceDaImagem(entrada) + direcao + entrada.anexos.length) % entrada.anexos.length;
+    this.indicesDasImagens.update(atuais => new Map(atuais).set(entrada.id, indice));
+  }
+
+  /** Os anexos aparecem somente na lateral; sem anexo visível, usa a capa do jogo. */
   protected capaDe(entrada: EntradaJournal): string | null {
-    const capa = (entrada.jogoId && this.capasVerticais()[entrada.jogoId]) || imagemSegura(entrada.jogoCapaUrl);
-    if (capa) return capa;
-    return entrada.anexos.length && !entrada.mascarada ? this.imagem(entrada, entrada.anexos[0].id) : null;
+    const anexo = this.anexoAtual(entrada);
+    if (anexo) return this.imagem(entrada, anexo.id);
+    return (entrada.jogoId && this.capasVerticais()[entrada.jogoId]) || imagemSegura(entrada.jogoCapaUrl);
   }
 
   /** Fundo do card: wallpaper do jogo (ou a capa dele) sob um degradê escuro que mantém o texto legível. */
