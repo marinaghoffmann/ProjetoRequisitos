@@ -141,7 +141,7 @@ export class CatalogoService {
     return this.http.post<Genero>('/api/catalogo/generos', { nome });
   }
 
-  excluirGenero(id: string) {
-    return this.http.delete<void>(`/api/generos/${id}`);
+  excluirGenero(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/catalogo/generos/${id}`);
   }
 }

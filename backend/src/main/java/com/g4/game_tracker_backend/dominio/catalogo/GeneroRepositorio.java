@@ -9,4 +9,5 @@ public interface GeneroRepositorio {
     Optional<Genero> buscarPorId(UUID id);
     Optional<Genero> buscarPorNome(String nome);
     List<Genero> listar();
+    void excluir(UUID id);
 }

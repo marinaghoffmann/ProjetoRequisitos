@@ -56,20 +56,17 @@ export class CadastroPrivilegiadoPage {
 
     const { desenvolvedoraId, ...dados } = this.formulario.getRawValue();
     const vincular = dados.papel === 'DESENVOLVEDOR';
+    const nomeDesenvolvedora = this.desenvolvedoras().find((d) => d.id === desenvolvedoraId)?.nome ?? '';
 
-    this.autenticacao.registrarPrivilegiado(dados).subscribe({
+    this.autenticacao.registrarPrivilegiado({
+      ...dados,
+      ...(vincular ? { desenvolvedoraId } : {}),
+    }).subscribe({
       next: (u) => {
-        if (!vincular) return this.concluir(`Conta criada: ${u.email} (${u.papel})`);
-        this.autenticacao.vincularDesenvolvedora(u.id, desenvolvedoraId).subscribe({
-          next: () => {
-            const nome = this.desenvolvedoras().find((d) => d.id === desenvolvedoraId)?.nome ?? '';
-            this.concluir(`Conta criada: ${u.email} (${u.papel}), vinculada a ${nome}`);
-          },
-          error: (e: ErroApi) => {
-            this.carregando.set(false);
-            this.erro.set(`A conta ${u.email} foi criada, mas o vínculo falhou: ${e.mensagem}`);
-          },
-        });
+        const mensagem = vincular
+          ? `Conta criada: ${u.email} (${u.papel}), vinculada a ${nomeDesenvolvedora}`
+          : `Conta criada: ${u.email} (${u.papel})`;
+        this.concluir(mensagem);
       },
       error: (e: ErroApi) => {
         this.erro.set(e.mensagem);

@@ -25,7 +25,7 @@ public class AdminUsuarioController {
 
     @PostMapping
     public ResponseEntity<UsuarioResponse> cadastrar(@Valid @RequestBody CadastroPrivilegiadoRequest r) {
-        Usuario u = cadastrar.executar(r.nome(), r.email(), r.senha(), r.papel());
+        Usuario u = cadastrar.executar(r.nome(), r.email(), r.senha(), r.papel(), r.desenvolvedoraId());
         return ResponseEntity.created(URI.create("/api/usuarios/" + u.id())).body(UsuarioResponse.de(u));
     }
 }
