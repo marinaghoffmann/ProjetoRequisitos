@@ -2,7 +2,13 @@
   <gt-cabecalho-pagina [eyebrow]="gerenciando() ? 'Gestão do catálogo' : 'Catálogo'"
     [titulo]="gerenciando() ? 'Gerenciar catálogo' : 'Todos os jogos'"
     [subtitulo]="visiveis().length + (visiveis().length === 1 ? ' jogo' : ' jogos') + ' · importados da API ou cadastrados pelo criador'">
-    @if (podeCadastrar()) { <a acao class="botao" routerLink="/catalogo/novo">+ Cadastrar jogo</a> }
+    <div acao class="acoes-cabecalho">
+      @if (podeCadastrar()) { <a class="botao" routerLink="/catalogo/novo">+ Cadastrar jogo</a> }
+      @if (gerenciando() && autenticacao.temPapel('ADMINISTRADOR')) {
+        <a class="botao" routerLink="/admin/catalogo/base">Desenvolvedoras e gêneros</a>
+        <a class="botao" routerLink="/admin/usuarios/novo">Criar conta de desenvolvedor</a>
+      }
+    </div>
   </gt-cabecalho-pagina>
 
   <gt-chips class="generos" [opcoes]="chipsDeGenero()" [(selecionado)]="genero" rotulo="Gêneros" />

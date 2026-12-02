@@ -51,6 +51,11 @@ class PerfilJogoDoCatalogoTest {
             }
 
             @Override
+            public boolean existeComGenero(UUID generoId) {
+                return List.of(jogos).stream().anyMatch(jogo -> jogo.generosIds().contains(generoId));
+            }
+
+            @Override
             public List<Jogo> consultar(FiltroCatalogo filtro) {
                 return List.of(jogos);
             }

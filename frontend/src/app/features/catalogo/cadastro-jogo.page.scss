@@ -1,267 +1,175 @@
-// Tokens do protótipo GameTrack (tema escuro + destaque lima)
-.pagina-catalogo {
-  --bg-card: #12151b;
-  --bg-campo: #0d1015;
-  --borda: #1f242d;
-  --texto: #f2f4f7;
-  --texto-suave: #8b93a1;
-  --destaque: #d4ff3a;
-  --destaque-texto: #0a0c10;
-  --perigo: #ff6b6b;
+@use 'formularios-catalogo';
 
-  display: grid;
-  gap: 1.5rem;
-  width: min(100% - 2rem, 48rem);
-  margin: 2rem auto 3rem;
-  color: var(--texto);
-  font-family: inherit;
-  color-scheme: dark;
-}
-
-.voltar {
-  color: var(--destaque);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-
-h1 {
-  margin: 0;
-  color: var(--texto);
-  font-size: clamp(2rem, 4vw, 3rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-
-.introducao {
-  margin: -1rem 0 0;
-  color: var(--texto-suave);
-}
-
-a {
-  color: var(--destaque);
-}
-
-// Cards: importação da Steam e formulário manual
-.secao-importacao,
-form {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 1.75rem;
-  border: 1px solid var(--borda);
-  border-radius: 1.25rem;
-  background: var(--bg-card);
-}
-
-.secao-importacao {
-  background:
-    radial-gradient(60% 120% at 100% 0%, rgb(212 255 58 / 8%), transparent 60%),
-    var(--bg-card);
-
-  h2,
-  p {
-    margin: 0;
-  }
-
-  h2 {
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--borda);
-    font-size: 1.25rem;
-    font-weight: 700;
-  }
-
-  p {
-    color: var(--texto-suave);
-    font-size: 0.9rem;
-  }
-
-  button {
-    justify-self: start;
-  }
-}
-
-label {
-  color: var(--texto-suave);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-// Espaço extra entre um campo e a label do próximo
-label:not(:first-child, .opcao) {
-  margin-top: 0.5rem;
-}
-
-small {
-  color: var(--texto-suave);
-}
-
-input,
-select,
-textarea {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.9rem;
-  border: 1px solid var(--borda);
-  border-radius: 0.5rem;
-  background: var(--bg-campo);
-  color: var(--texto);
-  font: inherit;
-  font-size: 0.9rem;
-  letter-spacing: normal;
-  text-transform: none;
-
-  &::placeholder {
-    color: var(--texto-suave);
-  }
-
-  &:focus {
-    border-color: var(--destaque);
-    outline: none;
-  }
-}
-
-textarea {
-  resize: vertical;
-}
-
-input[type='file'] {
-  padding: 0.5rem 0.75rem;
-  color: var(--texto-suave);
-
-  &::file-selector-button {
-    margin-right: 0.75rem;
-    padding: 0.35rem 0.9rem;
-    border: 1px solid var(--borda);
-    border-radius: 0.4rem;
-    background: transparent;
-    color: var(--texto);
-    font: inherit;
-    cursor: pointer;
-  }
-}
-
-.desenvolvedora-vinculada {
-  margin: 0.5rem 0 0;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--borda);
-  border-radius: 0.5rem;
-  background: var(--bg-campo);
-  color: var(--texto-suave);
-  font-size: 0.9rem;
-
-  strong {
-    color: var(--texto);
-  }
-}
-
-// Gêneros como chips; o marcado ganha destaque lima
-fieldset {
+// ---------- Wizard de cadastro de jogo ----------
+.etapas {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin: 0.5rem 0 0;
-  padding: 1rem;
-  border: 1px solid var(--borda);
-  border-radius: 0.75rem;
+  margin: 1rem 0 1.5rem;
+  padding: 0;
+  list-style: none;
 }
 
-legend {
-  padding: 0 0.5rem;
-  color: var(--texto-suave);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.opcao {
-  display: inline-flex;
+.etapa {
+  display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin: 0;
-  padding: 0.4rem 0.9rem;
+  min-height: 0;
+  margin-top: 0;
+  padding: 0.5rem 0.9rem;
   border: 1px solid var(--borda);
-  border-radius: 999px;
+  border-radius: 0.6rem;
+  background: transparent;
   color: var(--texto);
-  font-size: 0.85rem;
-  font-weight: 500;
-  letter-spacing: normal;
-  text-transform: none;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
 
-  &:hover {
-    border-color: var(--destaque);
+  .numero {
+    display: inline-grid;
+    place-items: center;
+    width: 1.3rem;
+    height: 1.3rem;
+    border: 1px solid currentcolor;
+    border-radius: 50%;
+    font-size: 0.75rem;
   }
 
-  &:has(input:checked) {
-    border-color: transparent;
+  &.ativa {
+    border-color: var(--destaque);
     background: var(--destaque);
     color: var(--destaque-texto);
-    font-weight: 700;
   }
 
-  input {
-    width: auto;
-    min-height: auto;
-    accent-color: var(--destaque-texto);
+  &.concluida {
+    border-color: var(--destaque);
+    color: var(--destaque);
   }
 }
 
-// Botões
-button {
-  min-height: 2.75rem;
-  margin-top: 0.75rem;
-  padding: 0 1.5rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: var(--destaque);
-  color: var(--destaque-texto);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  transition: filter 0.15s;
+.linha {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
 
-  &:hover:not(:disabled) {
-    filter: brightness(1.08);
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
+  @media (max-width: 40rem) {
+    grid-template-columns: 1fr;
   }
 }
 
-.mensagem-erro,
-.mensagem-sucesso {
-  margin: 0;
-  padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
-  font-size: 0.9rem;
+.campo {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  min-width: 0;
 }
 
-.mensagem-erro {
-  border: 1px solid rgb(255 107 107 / 30%);
-  background: rgb(255 107 107 / 10%);
-  color: var(--perigo);
-}
+.linha-preco {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
 
-.mensagem-sucesso {
-  border: 1px solid rgb(212 255 58 / 30%);
-  background: rgb(212 255 58 / 10%);
-  color: var(--destaque);
-}
-
-@media (max-width: 36rem) {
-  .secao-importacao,
-  form {
-    padding: 1.25rem;
+  input[type='number'],
+  input[type='url'] {
+    flex: 1;
   }
 }
+
+.midia {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+.previa {
+  display: grid;
+  place-items: center;
+  width: 8rem;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 1px solid var(--borda);
+  border-radius: 0.6rem;
+  font-size: 0.8rem;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &.larga {
+    aspect-ratio: 16 / 9;
+  }
+}
+
+.galeria {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+
+  figure {
+    margin: 0;
+
+    img {
+      width: 100%;
+      border-radius: 0.5rem;
+    }
+  }
+}
+
+.revisao-topo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.revisao {
+  margin: 0 0 1rem;
+
+  > div {
+    display: grid;
+    grid-template-columns: 9rem 1fr auto;
+    gap: 1rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid var(--borda);
+  }
+
+  dt {
+    color: var(--texto-suave);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    word-break: break-word;
+  }
+
+  button {
+    padding: 0;
+    border: 0;
+    text-decoration: underline;
+  }
+}
+
+.aviso-origem {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.acoes {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+
+  button:last-child {
+    margin-left: auto;
+  }
+
+  .secundario {
+    padding: 0 0.5rem;
+    border: 0;
+    opacity: 0.8;
+  }
+}
+

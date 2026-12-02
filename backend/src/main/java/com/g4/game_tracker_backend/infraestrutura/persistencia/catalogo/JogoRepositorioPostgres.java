@@ -48,6 +48,11 @@ public class JogoRepositorioPostgres implements JogoRepositorio {
     }
 
     @Override
+    public boolean existeComGenero(UUID generoId) {
+        return springData.existeComGenero(generoId);
+    }
+
+    @Override
     public List<Jogo> consultar(FiltroCatalogo filtro) {
         String titulo = filtro.titulo() == null ? "" : filtro.titulo();
         return springData.consultar(titulo, filtro.generoId(), filtro.desenvolvedoraId(),
