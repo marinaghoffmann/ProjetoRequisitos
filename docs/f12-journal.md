@@ -25,6 +25,40 @@ F-12 oficial é lançamentos, de outra pessoa.
 
 No perfil H2 os dados somem ao encerrar o backend. No PostgreSQL ficam persistidos no volume do banco.
 
+## Histórico das alterações textuais
+
+Implementado na branch `feat/f12-historico-journal`. O histórico pertence às anotações manuais e é
+privado do dono, inclusive quando a anotação atual pode ser consultada no perfil público.
+
+1. Crie uma anotação com título **Sessão inicial**, texto **Explorei a floresta**, data e tag `exploração`.
+   Salve e clique em **Histórico**: deve existir a versão 1.
+2. Feche o histórico, clique em **Editar** e altere título, texto, data, jogo (opcional), tags e spoiler.
+   Salve. No histórico aparecem as versões 2 (atual) e 1, com os respectivos conteúdos.
+3. Selecione a versão 1, clique em **Restaurar esta versão** e depois em **Confirmar restauração**.
+   A versão 3 passa a ser a atual e indica **Restauração da versão 1**. A versão 2 continua acessível.
+4. Feche, atualize a página e confira que os campos voltaram aos da versão 1. Se ela tinha spoiler,
+   o perfil público volta a exigir a revelação explícita do conteúdo.
+5. Para testar as imagens, anexe uma imagem à anotação, edite e troque por outra. Restaure uma versão
+   textual anterior: a imagem atual permanece, e a excluída não reaparece. Alterar somente imagens
+   não gera novas revisões textuais.
+6. Abra o perfil público em janela anônima ou em outra conta: não há botão de histórico nem acesso
+   às versões antigas. Exclua uma anotação de teste: suas revisões e as tags das revisões também somem.
+
+São preservados título, texto, jogo associado, data da jogatina, tags e sinalização de spoiler,
+com número sequencial, autor e horário de gravação. A restauração sempre cria outra revisão;
+não modifica as antigas. A versão atual não tem ação de restauração. Cada página mostra até 20 versões.
+As regras atuais de propriedade, moderação e conteúdo continuam valendo. Restaurar associação a jogo
+exige que ele esteja ativo no catálogo e ainda pertença à biblioteca do dono.
+
+Anotações anteriores à implantação começam sem histórico. Na primeira edição, o estado que existia
+é preservado como versão 1; uma mudança textual gera a versão 2. Não é possível recuperar alterações
+anteriores à implantação. O histórico não é um backup de anexos nem uma lixeira de entradas excluídas.
+
+Essa evolução acrescenta um ciclo de revisões e restauração validada ao diário: estado atual e revisão
+são gravados na mesma transação, versões anteriores ficam imutáveis, e dados privados não aparecem na
+consulta pública. Isso fornece uma justificativa concreta de complexidade média além do CRUD original;
+a classificação final depende dos critérios do professor.
+
 ## Implementação
 
 - Domínio Java puro: `EntradaDeJournal` (manual e automática), tags normalizadas, `AnexoJournal` e
@@ -41,6 +75,9 @@ No perfil H2 os dados somem ao encerrar o backend. No PostgreSQL ficam persistid
   A consulta pública oculta também os metadados das imagens. O endpoint binário exige revelação para spoilers.
 - A data informada no formulário é uma data de calendário, armazenada à meia-noite UTC para compatibilidade
   com a timeline existente. A tela exibe a data das anotações sem convertê-la para o dia anterior.
+- `RevisaoJournal` guarda snapshots textuais imutáveis em `journal_revisoes` e `journal_revisao_tags`.
+  O bloqueio da entrada também serializa a numeração das revisões. Restauração, nova revisão e
+  alterações da entrada sofrem rollback juntas; a exclusão apaga o histórico no mesmo limite transacional.
 
 ## Testes
 
@@ -48,6 +85,10 @@ No perfil H2 os dados somem ao encerrar o backend. No PostgreSQL ficam persistid
 filtros, limite de imagens e consulta pública com spoilers. `JournalRegrasTest` verifica o Decorator,
 normalização de tags e rejeição de conteúdo/tamanho de mídia inválido. Os cenários existentes da F-16
 continuam verificando a integração por eventos.
+
+`f15_historico_journal.feature` cobre snapshots, restauração, privacidade, spoiler, paginação,
+preservação dos anexos atuais, migração progressiva das entradas antigas e rollback. O histórico
+é testado com os casos de uso e a persistência reais, sem substituir o banco por mocks.
 
 Com Java 21, em `backend/`: `./mvnw verify`. Em `frontend/`: `npm ci`, `npm test -- --watch=false`
 e `npm run build -- --configuration development`.
