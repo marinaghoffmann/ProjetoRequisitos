@@ -10,7 +10,7 @@ import { ErroApi } from '../../core/http/erro-api';
   selector: 'app-cadastros-base',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './cadastros-base.page.html',
-  styleUrl: './cadastro-jogo.page.scss',
+  styleUrl: './cadastros-base.page.scss',
 })
 export class CadastrosBasePage {
   private readonly catalogo = inject(CatalogoService);

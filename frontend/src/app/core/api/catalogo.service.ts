@@ -30,6 +30,22 @@ export interface CadastroJogo {
   metadados: Record<string, string | number | boolean | string[]>;
 }
 
+/** Metadados gravados como JSON pelo cadastro manual; lidos em detalhe-jogo.page.ts. */
+export interface MetadadosJogoManual {
+  generoPrincipal: string;
+  classificacaoIndicativa: string;
+  plataformas: string[];
+  modosJogo: string[];
+  idiomasInterface: string[];
+  precoSugerido: string;
+  gratuito: boolean;
+  tags: string[];
+  publicadora: string;
+  siteOficial: string;
+  bannerUrl: string;
+  galerias: string[];
+}
+
 export interface Jogo {
   id: string;
   titulo: string;

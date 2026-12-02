@@ -4,7 +4,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
-import { CatalogoService, Desenvolvedora, Genero } from '../../core/api/catalogo.service';
+import { CatalogoService, Desenvolvedora, Genero, MetadadosJogoManual } from '../../core/api/catalogo.service';
 import { AutenticacaoService } from '../../core/auth/autenticacao.service';
 import { ErroApi } from '../../core/http/erro-api';
 
@@ -282,7 +282,7 @@ export class CadastroJogoPage {
         siteOficial: d.siteOficial,
         bannerUrl: d.bannerUrl,
         galerias: d.screenshots,
-      },
+      } satisfies MetadadosJogoManual,
     }).subscribe({
       next: (jogo) => {
         this.enviando.set(false);

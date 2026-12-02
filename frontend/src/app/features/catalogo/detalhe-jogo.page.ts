@@ -1,7 +1,7 @@
 import { Component, HostListener, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
-import { CatalogoService, Captura, Desenvolvedora, Genero, Jogo } from '../../core/api/catalogo.service';
+import { CatalogoService, Captura, Desenvolvedora, Genero, Jogo, MetadadosJogoManual } from '../../core/api/catalogo.service';
 import {
   JogandoAgoraService, JogoEmAndamento, LIMITE_JOGANDO_AGORA, Progresso, ROTULOS_PROGRESSO,
 } from '../../core/api/jogando-agora.service';
@@ -215,7 +215,7 @@ export class DetalheJogoPage {
     () => this.emAndamento().find((e) => e.jogoId === this.jogo()?.id) ?? null,
   );
 
-  private readonly metadados = computed(() => {
+  private readonly metadados = computed<Partial<MetadadosJogoManual>>(() => {
     try { return JSON.parse(this.jogo()?.metadadosJson || '{}'); } catch { return {}; }
   });
 
@@ -275,13 +275,13 @@ export class DetalheJogoPage {
 
   constructor() {
     const id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
-    inject(EstatisticasService).consultar(id).subscribe({ next: (f) => this.ficha.set(f), error: () => { } });
+    inject(EstatisticasService).consultar(id).subscribe({ next: (f) => this.ficha.set(f), error: () => {} });
 
     this.catalogo.buscarJogo(id).subscribe({
       next: (j) => {
         this.jogo.set(j);
         this.resolverImagensSteam(j);
-        this.catalogo.capturas(j.id).subscribe({ next: (c) => this.capturas.set(c), error: () => { } });
+        this.catalogo.capturas(j.id).subscribe({ next: (c) => this.capturas.set(c), error: () => {} });
         const usuario = this.autenticacao.usuarioAtual();
         if (usuario) {
           this.recarregar();
@@ -297,8 +297,8 @@ export class DetalheJogoPage {
     });
 
     // Só enfeitam a tela; se falharem, a informação simplesmente não aparece.
-    this.catalogo.listarGeneros().subscribe({ next: (g) => this.generos.set(g), error: () => { } });
-    this.catalogo.listarDesenvolvedoras().subscribe({ next: (d) => this.desenvolvedoras.set(d), error: () => { } });
+    this.catalogo.listarGeneros().subscribe({ next: (g) => this.generos.set(g), error: () => {} });
+    this.catalogo.listarDesenvolvedoras().subscribe({ next: (d) => this.desenvolvedoras.set(d), error: () => {} });
   }
 
   @HostListener('document:keydown.escape')
@@ -390,7 +390,7 @@ export class DetalheJogoPage {
   protected carregarBiblioteca(): void {
     this.biblioteca.listar().subscribe({
       next: (itens) => this.bibliotecaIds.set(itens.map((i) => i.jogoId)),
-      error: () => { },
+      error: () => {},
     });
   }
 
@@ -430,7 +430,7 @@ export class DetalheJogoPage {
   private carregarWishlist(): void {
     this.wishlist.listar().subscribe({
       next: (itens: ItemWishlist[]) => this.wishlistIds.set(itens.map((i) => i.jogoId)),
-      error: () => { },
+      error: () => {},
     });
   }
 
