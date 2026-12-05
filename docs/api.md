@@ -331,6 +331,8 @@ Pendências conhecidas da F-17:
 | `GET` | `/api/journal/entradas` | Consultar entradas com `origem`, `jogoId`, `tag`, `inicio`, `fim`, `pagina`, `tamanho` | autenticado, somente próprias |
 | `GET` | `/api/journal/entradas/tags` | Tags disponíveis para o filtro | autenticado, somente próprias |
 | `GET` | `/api/journal/entradas/{id}` | Dados completos para edição | dono |
+| `GET` | `/api/journal/entradas/{id}/revisoes` | Histórico textual, com `pagina` e `tamanho` (1 a 50), da versão mais recente à mais antiga | dono de entrada manual ativa |
+| `POST` | `/api/journal/entradas/{id}/revisoes/{numero}/restaurar` | Restaurar snapshot como nova revisão, sem alterar anexos atuais | dono de entrada manual ativa |
 | `POST` | `/api/journal/entradas` | Criar anotação e imagens em um multipart | autenticado |
 | `PUT` | `/api/journal/entradas/{id}` | Editar anotação e anexos no mesmo multipart | dono de entrada manual |
 | `DELETE` | `/api/journal/entradas/{id}` | Excluir entrada manual, tags e imagens | dono |
@@ -355,6 +357,12 @@ Os dados ocultos não ficam apenas borrados no HTML. A mídia binária usa `Cach
 O próprio Journal e a timeline do dono exibem o texto completo. Datas dos filtros são inclusivas.
 
 Persistência: `journal_entradas`, `journal_tags` e `journal_anexos` (conteúdo binário no banco).
+O histórico textual usa `journal_revisoes` e `journal_revisao_tags`: guarda número, autor, horário,
+origem da restauração e os campos título, texto, jogo, data, tags e spoiler. Nunca é retornado nos
+endpoints públicos. Criação gera a versão 1; edição textual gera outra revisão; mudar só imagens não gera
+revisão. Restaurar a versão atual é recusado. A restauração revalida as regras atuais e mantém as imagens
+presentes; não recupera anexos apagados. Entradas antigas passam a preservar snapshots na primeira edição.
+Excluir a entrada apaga também o histórico, dentro da mesma transação.
 Gravação e exclusão das imagens participam da mesma transação da entrada. Frontend: `/journal` e aba
 Journal do perfil; roteiro completo em [f12-journal.md](f12-journal.md).
 

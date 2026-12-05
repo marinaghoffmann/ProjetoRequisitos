@@ -1,0 +1,53 @@
+<dialog #dialogo aria-labelledby="titulo-historico" (cancel)="salvando() && $event.preventDefault()">
+  <header><h2 id="titulo-historico">Histórico da anotação</h2>
+    <button type="button" class="fechar" aria-label="Fechar histórico" [disabled]="salvando()" (click)="fechar()">×</button></header>
+  <p class="explicacao">Somente você pode consultar este histórico. Restaurar cria uma nova revisão textual e mantém as imagens atuais.</p>
+  @if (erro(); as mensagem) { <p class="mensagem-erro" role="alert">{{ mensagem }}</p> }
+  @if (sucesso()) { <p class="mensagem-sucesso" role="status">{{ sucesso() }}</p> }
+  @if (carregando()) { <p role="status">Carregando revisões…</p> }
+  @else if (pagina(); as resultado) {
+    @if (!resultado.itens.length) {
+      <p>Esta anotação é anterior ao histórico. Na próxima edição serão preservadas a versão atual e as alterações textuais feitas a partir dela.</p>
+    } @else {
+      <div class="conteudo">
+        <nav aria-label="Versões da anotação">
+          @for (revisao of resultado.itens; track revisao.numero) {
+            <button type="button" class="versao" [class.selecionada]="selecionada()?.numero === revisao.numero"
+              [disabled]="salvando()" [attr.aria-pressed]="selecionada()?.numero === revisao.numero" (click)="selecionar(revisao)">
+              <strong>Versão {{ revisao.numero }} {{ revisao.numero === atual() ? '(atual)' : '' }}</strong>
+              <small>{{ revisao.registradaEm | date:'dd/MM/yyyy HH:mm:ss' }}</small>
+              @if (revisao.restauradaDe) { <small>Restauração da versão {{ revisao.restauradaDe }}</small> }
+            </button>
+          }
+        </nav>
+        @if (selecionada(); as revisao) {
+          <article aria-label="Conteúdo da versão selecionada">
+            <h3>{{ revisao.titulo || 'Sem título' }}</h3>
+            <p>Data da jogatina: {{ revisao.dataSessao | date:'dd/MM/yyyy':'UTC' }}</p>
+            @if (revisao.jogoId) { <a [routerLink]="['/catalogo', revisao.jogoId]" target="_blank" rel="noopener">Ver jogo associado ↗</a> }
+            @else { <p>Sem jogo associado</p> }
+            <p class="texto">{{ revisao.texto }}</p>
+            <p>Tags: {{ revisao.tags.join(', ') || 'Sem tags' }}</p>
+            <p>Contém spoiler: {{ revisao.contemSpoiler ? 'Sim' : 'Não' }}</p>
+            @if (revisao.numero !== atual()) {
+              @if (confirmar()) {
+                <div class="confirmacao">
+                  <p>Restaurar a versão {{ revisao.numero }}? O conteúdo atual ficará no histórico. Imagens excluídas não serão recuperadas.</p>
+                  <button type="button" [disabled]="salvando()" (click)="restaurar()">{{ salvando() ? 'Restaurando…' : 'Confirmar restauração' }}</button>
+                  <button type="button" class="botao--secundario" [disabled]="salvando()" (click)="confirmar.set(false)">Voltar</button>
+                </div>
+              } @else { <button type="button" (click)="confirmar.set(true)">Restaurar esta versão</button> }
+            }
+          </article>
+        }
+      </div>
+      @if (resultado.totalPaginas > 1) {
+        <footer>
+          <button type="button" class="botao--secundario" [disabled]="salvando() || resultado.pagina <= 1" (click)="carregar(resultado.pagina - 1)">Versões mais recentes</button>
+          <span>{{ resultado.pagina }} / {{ resultado.totalPaginas }}</span>
+          <button type="button" class="botao--secundario" [disabled]="salvando() || resultado.pagina >= resultado.totalPaginas" (click)="carregar(resultado.pagina + 1)">Versões mais antigas</button>
+        </footer>
+      }
+    }
+  }
+</dialog>

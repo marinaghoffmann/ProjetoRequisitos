@@ -19,6 +19,9 @@ import com.g4.game_tracker_backend.dominio.journal.AnexoJournalRepositorio;
 import com.g4.game_tracker_backend.dominio.journal.EntradaDeJournal;
 import com.g4.game_tracker_backend.dominio.journal.EntradaDeJournalRepositorio;
 import com.g4.game_tracker_backend.dominio.journal.ImagemDoJournal;
+import com.g4.game_tracker_backend.dominio.journal.RevisaoJournal;
+import com.g4.game_tracker_backend.dominio.journal.RevisaoJournalRepositorio;
+import com.g4.game_tracker_backend.dominio.compartilhado.Pagina;
 import com.g4.game_tracker_backend.dominio.moderacao.TipoConteudo;
 
 /** Casos de uso do diário manual. Entrada e imagens são gravadas ou desfeitas juntas. */
@@ -34,10 +37,11 @@ public class GerenciarJournal {
     private final Clock relogio;
     private final EstadoPublico moderacao;
     private final BibliotecaRepositorio biblioteca;
+    private final RevisaoJournalRepositorio revisoes;
 
     public GerenciarJournal(EntradaDeJournalRepositorio entradas, AnexoJournalRepositorio anexos,
             JogoRepositorio jogos, VerificadorDeAcesso acesso, ExecutorDeTransacao transacao, Clock relogio,
-            EstadoPublico moderacao, BibliotecaRepositorio biblioteca) {
+            EstadoPublico moderacao, BibliotecaRepositorio biblioteca, RevisaoJournalRepositorio revisoes) {
         this.entradas = entradas;
         this.anexos = anexos;
         this.jogos = jogos;
@@ -46,6 +50,7 @@ public class GerenciarJournal {
         this.relogio = relogio;
         this.moderacao = moderacao;
         this.biblioteca = biblioteca;
+        this.revisoes = revisoes;
     }
 
     public EntradaDeJournal criar(DadosEntrada dados, List<ImagemDoJournal> imagens) {
@@ -59,11 +64,17 @@ public class GerenciarJournal {
             entradas.salvar(entrada);
             gravarImagens(entrada, completa, imagens);
             entradas.salvar(completa);
+            revisoes.acrescentar(RevisaoJournal.registrar(completa, 1, dono, relogio.instant(), null));
             return completa;
         });
     }
 
     public EntradaDeJournal editar(UUID id, DadosEntrada dados, List<UUID> manter, List<ImagemDoJournal> imagens) {
+        return editar(id, dados, manter, imagens, null);
+    }
+
+    private EntradaDeJournal editar(UUID id, DadosEntrada dados, List<UUID> manter,
+            List<ImagemDoJournal> imagens, Integer restauradaDe) {
         return transacao.executar(() -> {
             UUID dono = acesso.usuarioAtualId();
             var anterior = buscarParaAlterar(id);
@@ -84,6 +95,14 @@ public class GerenciarJournal {
             }
             gravarImagens(mantida, completa, imagens);
             entradas.salvar(completa);
+            int numero = revisoes.ultimoNumero(id);
+            if (numero == 0) {
+                revisoes.acrescentar(RevisaoJournal.registrar(anterior, 1, dono, anterior.atualizadaEm(), null));
+                numero = 1;
+            }
+            if (restauradaDe != null || !RevisaoJournal.registrar(anterior, 1, dono, relogio.instant(), null).correspondeA(completa)) {
+                revisoes.acrescentar(RevisaoJournal.registrar(completa, numero + 1, dono, relogio.instant(), restauradaDe));
+            }
             return completa;
         });
     }
@@ -105,7 +124,40 @@ public class GerenciarJournal {
         transacao.executarSemRetorno(() -> {
             var entrada = buscarParaAlterar(id);
             entrada.exigirEdicaoManual(acesso.usuarioAtualId());
+            revisoes.excluirDaEntrada(id);
             entradas.remover(id);
+        });
+    }
+
+    public Pagina<RevisaoJournal> historico(UUID id, int pagina, int tamanho) {
+        return transacao.consultar(() -> {
+            var entrada = entradas.buscarPorId(id)
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Entrada não encontrada"));
+            entrada.exigirEdicaoManual(acesso.usuarioAtualId());
+            moderacao.exigirAtivo(TipoConteudo.JOURNAL, id);
+            if (pagina < 1 || tamanho < 1 || tamanho > 50) {
+                throw new RegraDeNegocioException("Informe uma página positiva e tamanho entre 1 e 50");
+            }
+            return revisoes.listar(id, pagina, tamanho);
+        });
+    }
+
+    public EntradaDeJournal restaurar(UUID id, int numero) {
+        return transacao.executar(() -> {
+            var atual = buscarParaAlterar(id);
+            UUID dono = acesso.usuarioAtualId();
+            atual.exigirEdicaoManual(dono);
+            moderacao.exigirAtivo(TipoConteudo.JOURNAL, id);
+            var revisao = revisoes.buscar(id, numero)
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Revisão não encontrada"));
+            if (numero == revisoes.ultimoNumero(id)) {
+                throw new RegraDeNegocioException("Esta revisão já é a versão atual");
+            }
+            var dados = new DadosEntrada(revisao.jogoId(), revisao.dataSessao(), revisao.titulo(),
+                    revisao.texto(), revisao.tags(), revisao.contemSpoiler());
+            validarDados(dono, dados, true);
+            // A restauração conserva somente os anexos atuais, nunca arquivos das versões antigas.
+            return editar(id, dados, null, List.of(), numero);
         });
     }
 
