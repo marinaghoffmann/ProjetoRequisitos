@@ -16,6 +16,7 @@ O núcleo do catálogo está disponível na API Spring Boot:
 | `POST` | `/api/catalogo/jogos` | Cadastrar jogo manualmente |
 | `POST` | `/api/catalogo/jogos/importacao` | Importar ou atualizar jogo pelo identificador externo |
 | `POST` | `/api/catalogo/generos` | Cadastrar gênero |
+| `DELETE` | `/api/catalogo/generos/{id}` | Excluir gênero sem jogos associados |
 | `POST` | `/api/catalogo/desenvolvedoras` | Cadastrar desenvolvedora |
 
 O banco recebe uma carga inicial idempotente com gêneros, uma desenvolvedora e jogos de exemplo.
@@ -29,6 +30,8 @@ conclusões, anúncios, pedidos, fórum, lançamentos, favoritos, jogos em andam
 `{ "id", "titulo", "exclusao": "DEFINITIVA" | "LOGICA" }`. Os vínculos chegam pela porta `VinculosDoJogo`.
 Desenvolvedores podem ser vinculados a uma desenvolvedora por `PATCH /api/usuarios/{id}/desenvolvedora`
 com `{ "desenvolvedoraId": "..." }`; o cadastro manual usa automaticamente esse vínculo.
+No cadastro administrativo (`POST /api/admin/usuarios`), `desenvolvedoraId` é opcional e permite criar e
+vincular uma conta `DESENVOLVEDOR` na mesma operação; não se aplica a contas `ADMINISTRADOR`.
 Para importar da Steam Store, não é necessária chave de API. Envie o título ou termo de busca em
 `POST /api/catalogo/jogos/importacao/steam` com `{ "termo": "Elden Ring" }`.
 O perfil de desenvolvedora pode ser atualizado por `PUT /api/catalogo/desenvolvedoras/{id}` e desativado
@@ -41,10 +44,13 @@ Consultas (`GET`) são públicas. As demais operações exigem login e o papel c
 | Cadastrar jogo manualmente | `DESENVOLVEDOR` vinculado a uma desenvolvedora ativa |
 | Editar jogo | `ADMINISTRADOR`, ou `DESENVOLVEDOR` da desenvolvedora do jogo |
 | Desativar jogo, importar (API/Steam), cadastrar gênero | `ADMINISTRADOR` |
+| Excluir gênero sem jogos associados | `ADMINISTRADOR` |
 | Cadastrar ou desativar desenvolvedora | `ADMINISTRADOR` |
 | Editar perfil da desenvolvedora | `ADMINISTRADOR`, ou `DESENVOLVEDOR` vinculado a ela |
 | Enviar imagem de capa | `ADMINISTRADOR` ou `DESENVOLVEDOR` |
 | Alterar papel e vincular desenvolvedor (`PATCH /api/usuarios/{id}/...`) | `ADMINISTRADOR` |
+
+A exclusão de um gênero associado a qualquer jogo é recusada com erro **422** para preservar as referências do catálogo.
 
 ## Jogos similares e feedback de relevância (F-10)
 

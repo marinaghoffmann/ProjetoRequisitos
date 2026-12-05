@@ -18,6 +18,9 @@ public interface JogoSpringDataRepository extends JpaRepository<JogoJpa, UUID> {
     boolean existsByTituloIgnoreCaseAndDesenvolvedoraId(String titulo, UUID desenvolvedoraId);
     boolean existsByTituloIgnoreCaseAndDesenvolvedoraIdAndIdNot(String titulo, UUID desenvolvedoraId, UUID id);
 
+    @Query("select count(j) > 0 from JogoJpa j join j.generosIds generoId where generoId = :generoId")
+    boolean existeComGenero(@Param("generoId") UUID generoId);
+
     @Query("""
             select j from JogoJpa j
             where lower(j.titulo) like lower(concat('%', :titulo, '%'))

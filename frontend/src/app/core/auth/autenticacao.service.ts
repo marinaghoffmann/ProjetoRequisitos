@@ -60,7 +60,9 @@ export class AutenticacaoService {
     return this.http.post<UsuarioAutenticado>('/api/usuarios', dados);
   }
 
-  registrarPrivilegiado(dados: CadastroUsuario & { papel: Papel }): Observable<UsuarioAutenticado> {
+  registrarPrivilegiado(
+    dados: CadastroUsuario & { papel: Papel; desenvolvedoraId?: string },
+  ): Observable<UsuarioAutenticado> {
     return this.http.post<UsuarioAutenticado>('/api/admin/usuarios', dados);
   }
 

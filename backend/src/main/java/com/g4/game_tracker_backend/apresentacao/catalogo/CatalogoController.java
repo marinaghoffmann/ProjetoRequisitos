@@ -21,6 +21,7 @@ import com.g4.game_tracker_backend.aplicacao.catalogo.CadastrarDesenvolvedora;
 import com.g4.game_tracker_backend.aplicacao.catalogo.CadastrarGenero;
 import com.g4.game_tracker_backend.aplicacao.catalogo.CadastrarJogoManual;
 import com.g4.game_tracker_backend.aplicacao.catalogo.ConsultarCatalogo;
+import com.g4.game_tracker_backend.aplicacao.catalogo.ExcluirGenero;
 import com.g4.game_tracker_backend.aplicacao.catalogo.AtualizarJogoManual;
 import com.g4.game_tracker_backend.aplicacao.catalogo.RemoverJogo;
 import com.g4.game_tracker_backend.aplicacao.catalogo.AtualizarDesenvolvedora;
@@ -43,6 +44,7 @@ public class CatalogoController {
     private final ImportarJogo importarJogo;
     private final CadastrarDesenvolvedora cadastrarDesenvolvedora;
     private final CadastrarGenero cadastrarGenero;
+    private final ExcluirGenero excluirGenero;
     private final ObjectMapper objectMapper;
     private final AtualizarJogoManual atualizarJogoManual;
     private final RemoverJogo removerJogo;
@@ -52,7 +54,8 @@ public class CatalogoController {
 
     public CatalogoController(ConsultarCatalogo consultarCatalogo, CadastrarJogoManual cadastrarJogoManual,
             ImportarJogo importarJogo, CadastrarDesenvolvedora cadastrarDesenvolvedora,
-            CadastrarGenero cadastrarGenero, ObjectMapper objectMapper, AtualizarJogoManual atualizarJogoManual,
+            CadastrarGenero cadastrarGenero, ExcluirGenero excluirGenero, ObjectMapper objectMapper,
+            AtualizarJogoManual atualizarJogoManual,
             RemoverJogo removerJogo, AtualizarDesenvolvedora atualizarDesenvolvedora,
             DesativarDesenvolvedora desativarDesenvolvedora, ImportarJogoSteam importarJogoSteam) {
         this.consultarCatalogo = consultarCatalogo;
@@ -60,6 +63,7 @@ public class CatalogoController {
         this.importarJogo = importarJogo;
         this.cadastrarDesenvolvedora = cadastrarDesenvolvedora;
         this.cadastrarGenero = cadastrarGenero;
+        this.excluirGenero = excluirGenero;
         this.objectMapper = objectMapper;
         this.atualizarJogoManual = atualizarJogoManual;
         this.removerJogo = removerJogo;
@@ -163,6 +167,12 @@ public class CatalogoController {
     @PostMapping("/generos")
     public GeneroResponse cadastrarGenero(@Valid @RequestBody GeneroRequest request) {
         return GeneroResponse.de(cadastrarGenero.executar(request.nome()));
+    }
+
+    @DeleteMapping("/generos/{id}")
+    public ResponseEntity<Void> excluirGenero(@PathVariable UUID id) {
+        excluirGenero.executar(id);
+        return ResponseEntity.noContent().build();
     }
 
     private List<DesenvolvedoraResponse> consultarCatalogoDesenvolvedoras() {

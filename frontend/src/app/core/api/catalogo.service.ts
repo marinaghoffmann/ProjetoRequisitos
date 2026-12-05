@@ -30,6 +30,22 @@ export interface CadastroJogo {
   metadados: Record<string, string | number | boolean | string[]>;
 }
 
+/** Metadados gravados como JSON pelo cadastro manual; lidos em detalhe-jogo.page.ts. */
+export interface MetadadosJogoManual {
+  generoPrincipal: string;
+  classificacaoIndicativa: string;
+  plataformas: string[];
+  modosJogo: string[];
+  idiomasInterface: string[];
+  precoSugerido: string;
+  gratuito: boolean;
+  tags: string[];
+  publicadora: string;
+  siteOficial: string;
+  bannerUrl: string;
+  galerias: string[];
+}
+
 export interface Jogo {
   id: string;
   titulo: string;
@@ -131,5 +147,17 @@ export class CatalogoService {
       if (valor) params = params.set(chave, valor);
     }
     return this.http.get<Jogo[]>('/api/catalogo/jogos', { params });
+  }
+
+  cadastrarDesenvolvedora(dados: Omit<Desenvolvedora, 'id' | 'ativa'>): Observable<Desenvolvedora> {
+    return this.http.post<Desenvolvedora>('/api/catalogo/desenvolvedoras', dados);
+  }
+
+  cadastrarGenero(nome: string): Observable<Genero> {
+    return this.http.post<Genero>('/api/catalogo/generos', { nome });
+  }
+
+  excluirGenero(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/catalogo/generos/${id}`);
   }
 }

@@ -37,4 +37,9 @@ public class GeneroRepositorioPostgres implements GeneroRepositorio {
     public List<Genero> listar() {
         return springData.findAll().stream().map(GeneroJpa::paraDominio).toList();
     }
+
+    @Override
+    public void excluir(UUID id) {
+        springData.deleteById(id);
+    }
 }
