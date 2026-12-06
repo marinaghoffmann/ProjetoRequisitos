@@ -47,8 +47,9 @@ privado do dono, inclusive quando a anotação atual pode ser consultada no perf
 São preservados título, texto, jogo associado, data da jogatina, tags e sinalização de spoiler,
 com número sequencial, autor e horário de gravação. A restauração sempre cria outra revisão;
 não modifica as antigas. A versão atual não tem ação de restauração. Cada página mostra até 20 versões.
-As regras atuais de propriedade, moderação e conteúdo continuam valendo. Restaurar associação a jogo
-exige que ele esteja ativo no catálogo e ainda pertença à biblioteca do dono.
+As regras atuais de propriedade, moderação e conteúdo continuam valendo. Restaurar uma versão que troca o jogo
+exige que ele esteja ativo no catálogo e na biblioteca do dono; se o jogo for o mesmo da versão atual,
+vale a mesma regra da edição e a restauração é aceita mesmo que ele tenha saído da biblioteca.
 
 Anotações anteriores à implantação começam sem histórico. Na primeira edição, o estado que existia
 é preservado como versão 1; uma mudança textual gera a versão 2. Não é possível recuperar alterações

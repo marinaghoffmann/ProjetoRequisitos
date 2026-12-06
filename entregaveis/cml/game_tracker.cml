@@ -290,6 +290,7 @@ BoundedContext ContextoCatalogoJogos implements CatalogoJogosSubdomain {
                 Optional<@Genero> buscarPorNome(String nome);
                 @Genero salvar(@Genero genero);
                 List<@Genero> listarTodos();
+                void excluir(@GeneroId generoId);                     // RN 3: so sem jogos associados
             }
         }
 

@@ -64,6 +64,12 @@ public class PassosHistoricoJournal {
                 "Explorei outra região", List.of("exploração"), false), null, List.of());
     }
 
+    @Quando("o dono altera só o texto da anotação, mantendo o jogo")
+    public void editarMantendoJogo() {
+        journal.editar(id, new DadosEntrada(jogo, LocalDate.of(2026, 10, 1), "Primeira sessão",
+                "Texto revisado", List.of("chefe", "lore"), true), null, List.of());
+    }
+
     @Quando("o dono restaura a versão {int} da anotação")
     public void restaurar(int numero) { contexto.executar(() -> journal.restaurar(id, numero)); }
 

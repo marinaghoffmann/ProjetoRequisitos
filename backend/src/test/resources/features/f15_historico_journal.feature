@@ -49,6 +49,13 @@ Funcionalidade: Histórico textual privado do Journal manual
     Então a operação deve ser recusada com a mensagem "Adicione o jogo à sua biblioteca para registrar uma entrada no Journal"
     E a segunda versão permanece atual e não há nova revisão
 
+  Cenário: Restaurar versão com o mesmo jogo não exige que ele continue na biblioteca
+    Dado uma anotação versionada com jogo, tags e spoiler
+    E o dono altera só o texto da anotação, mantendo o jogo
+    E o jogo da versão original sai da biblioteca do dono
+    Quando o dono restaura a versão 1 da anotação
+    Então o histórico possui 3 versões e a primeira está intacta
+
   Cenário: Falha transacional desfaz restauração e nova revisão juntas
     Dado uma anotação versionada com jogo, tags e spoiler
     E todos os campos textuais da anotação são alterados

@@ -1,6 +1,6 @@
 # Checklist da entrega final
 
-Atualizado em 18/11/2026, na branch `chore/entrega-final`. Legenda: ✅ cumprido · 🟡 parcial · ❌ falta ·
+Atualizado em 06/12/2026, na `main`. Legenda: ✅ cumprido · 🟡 parcial · ❌ falta ·
 `TODO(grupo)` depende de pessoas.
 
 ## 1. Requisitos do professor
@@ -9,12 +9,12 @@ Atualizado em 18/11/2026, na branch `chore/entrega-final`. Legenda: ✅ cumprido
 |---|---|---|---|
 | 1 | Artefatos publicados no GitHub; repositório público ou com acesso para @profsauloaraujo | 🟡 `TODO(grupo)` | Repositório `marinaghoffmann/ProjetoRequisitos`. Conferir a visibilidade ou o convite ao professor. |
 | 2 | Java, com Spring Boot, JPA e Angular | ✅ | `backend/pom.xml` (Java 21, Spring Boot 4.1), `frontend/` (Angular 21) |
-| 3a | Descrição do domínio com a linguagem onipresente | ✅ | `entregaveis/dominio/descricao_do_dominio.md` e o `.pdf` regerado dele em 18/11 (markdown-it + Chrome headless). Glossário alinhado ao código (base externa Steam, imagens do fórum, médias da F-17 e exclusão lógica de desenvolvedora). |
+| 3a | Descrição do domínio com a linguagem onipresente | ✅ | `entregaveis/dominio/descricao_do_dominio.md` e o `.pdf` regerado dele em 06/12 (markdown-it + Chrome headless). Glossário alinhado ao código (base externa Steam, imagens do fórum, médias da F-17 e exclusão lógica de desenvolvedora). |
 | 3b | Mapa de histórias do usuário | ✅ | `entregaveis/mapa/` |
 | 3c | Protótipos de alta fidelidade | ✅ | Publicado em https://pearl-spent-94260914.figma.site/ (sem login); links e as 27 telas em `entregaveis/prototipo/prototipo.md` |
 | 3d | Modelo dos subdomínios no Context Mapper (`.cml`) | ✅ | `entregaveis/cml/game_tracker.cml`: 0 erros e 0 avisos no servidor de linguagem do Context Mapper 6.12 (só 5 sugestões informativas de Value Object). Corrigidos 3 repositórios da F-14 declarados fora da entidade raiz. |
-| 3e | Cenários de teste BDD | ✅ | 20 `.feature` em `backend/src/test/resources/features/`: 258 cenários, nenhum `@pendente` |
-| 3f | Automação dos cenários com Cucumber | ✅ | `backend/src/test/java/.../bdd/` (`PassosXxx`, com os novos `PassosWishlist` e `PassosCurrentlyPlaying`): os 258 cenários executam e passam. Relatório em `backend/target/cucumber-relatorio.html` |
+| 3e | Cenários de teste BDD | ✅ | 21 `.feature` em `backend/src/test/resources/features/`: 277 cenários, nenhum `@pendente` |
+| 3f | Automação dos cenários com Cucumber | ✅ | `backend/src/test/java/.../bdd/` (`PassosXxx`, com os novos `PassosWishlist` e `PassosCurrentlyPlaying`): os 277 cenários executam e passam. Relatório em `backend/target/cucumber-relatorio.html` |
 | 4 | DDD preliminar, estratégico, tático e operacional; arquitetura limpa | ✅ | Seção "DDD nos quatro níveis" do README; `ArquiteturaTest` com 7 regras, incluindo a aplicação inteira sem Spring |
 | 5 | 4 ou mais padrões de projeto (Iterator, Decorator, Observer, Proxy, Strategy, Template Method) | ✅ 6 de 6 | Os seis em código e testados, e cada integrante usa pelo menos um (seção 3) |
 | 6 | Persistência com mapeamento objeto-relacional | ✅ | `infraestrutura/persistencia/**` (`XxxJpa` + adapters), PostgreSQL no `docker-compose.yml` |
@@ -32,13 +32,13 @@ Atualizado em 18/11/2026, na branch `chore/entrega-final`. Legenda: ✅ cumprido
 | F-04 | Listas personalizadas | Lavínia | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 9/9 |
 | F-06 | Wishlist | Caio | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 6/6 |
 | F-07 | Currently Playing | Caio | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 6/6 |
-| F-08 | Favoritos e perfil público | Bruno | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 19/19 |
+| F-08 | Favoritos e perfil público | Bruno | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 21/21 |
 | F-10 | Similaridade | Lavínia | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 10/10 |
 | F-11 | Registros de "zerado" | Bruno | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 15/15 |
 | F-12 | Lançamentos futuros | Henrique | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 22/22 |
 | F-13 | Fórum | Henrique | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 15/15 |
 | F-14 | Moderação | Henrique | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 20/20 |
-| F-15 | Journal manual | Bruno | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 19/19 |
+| F-15 | Journal manual e histórico de revisões | Bruno | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 36/36 |
 | F-16 | Timeline automática | Davi | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 7/7 |
 | F-17 | Estatísticas | Davi | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 9/9 |
 | F-18 | Anúncios | Caio | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 10/10 |
@@ -47,7 +47,7 @@ Atualizado em 18/11/2026, na branch `chore/entrega-final`. Legenda: ✅ cumprido
 | F-21 | Reputação | Davi | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 7/7 |
 | T02 | Autenticação | grupo | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 6/6 |
 
-Total: 258 cenários executados e nenhum `@pendente` (cada linha de `Exemplos` conta como um cenário). O [diagnostico.md](diagnostico.md) é o retrato de partida (17/11) e não é mais atualizado.
+Total: 277 cenários executados e nenhum `@pendente` (cada linha de `Exemplos` conta como um cenário). O [diagnostico.md](diagnostico.md) é o retrato de partida (17/11) e não é mais atualizado.
 
 ## 3. Padrões de projeto
 
@@ -76,7 +76,7 @@ Total: 258 cenários executados e nenhum `@pendente` (cada linha de `Exemplos` c
 | Uploads de usuários fora do Git | ✅ | `backend/uploads/` só com `.gitkeep` |
 | Catálogo upstream dos contextos que o referenciam | ✅ | `ArquiteturaTest.catalogoNaoDependeDosContextosQueOReferenciam` (F-01 RN 3 pela porta `VinculosDoJogo`) |
 | Frontend fiel ao protótipo | 🟡 | Shell, componentes compartilhados e as 27 telas de referência tratadas: ver [front-paridade.md](front-paridade.md) (status igual/adaptado com justificativa). Falta conferir lado a lado com as capturas do protótipo, que agora estão em `entregaveis/prototipo/telas/` |
-| Builds verdes | ✅ | `./mvnw verify`, `npm test` (26 testes) e `npm run build` |
+| Builds verdes | ✅ | `./mvnw verify`, `npm test` (32 testes) e `npm run build` |
 
 ## 5. Antes de entregar (`TODO(grupo)`)
 

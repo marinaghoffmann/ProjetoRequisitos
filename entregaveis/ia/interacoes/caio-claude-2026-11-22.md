@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Integrante | Caio Ferreira |
-| Ferramentas | Claude (Anthropic), pelo navegador |
+| Ferramentas | Claude (Anthropic), pelo navegador; GitHub Copilot e Claude Haiku 5.5 aparecem como coautores dos commits `7a73b90` e `15f2f90` (`TODO(Caio)`: registrar essas interações) |
 | Datas | 27/10, 08/11, 16/11, 18/11, 19/11 e 22/11/2026 |
 | Branches | `feat/f01-catalogo-api`, `feat/f05-jogando-agora`, `feat/f4-wishlist`, `fix/correcoes-wishlist`, `fix/caio-correcoes`, `improvements`, `style/melhorias`, `feat/biblioteca-perfil`, `feat/f15-anuncios` |
 | Conversa completa | `TODO(Caio)`: exportar a conversa e salvar ao lado deste arquivo como `caio-claude-2026-11-22.txt` |

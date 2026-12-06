@@ -14,12 +14,12 @@ RN 2
 Título
 vínculo obrigatório com perfil de desenvolvedora existente
 Descrição
-Para cadastrar um jogo manualmente sem depender de API externa, o usuário deve possuir a permissão de Desenvolvedor e estar associado a um perfil de Desenvolvedora ativo no banco. O jogo cadastrado fica automaticamente vinculado a essa desenvolvedora.
+Para cadastrar um jogo manualmente sem depender de API externa, o usuário deve possuir a permissão de Desenvolvedor e estar associado a um perfil de Desenvolvedora ativo no banco. O jogo cadastrado fica automaticamente vinculado a essa desenvolvedora. O Administrador pode criar a conta de Desenvolvedor já vinculada a uma Desenvolvedora ativa; contas de Administrador não recebem esse vínculo.
 RN 3
 Título
 exclusão lógica e manutenção da integridade de vínculos
 Descrição
-A remoção de um jogo realizada por um Administrador deve ser obrigatoriamente do tipo lógica (soft delete) caso existam dados vinculados (reviews, histórico no journal ou presenças em listas), preservando a integridade referencial do banco de dados relacional; sem dados vinculados, a exclusão do jogo é definitiva. A remoção de um perfil de desenvolvedora é sempre lógica: o perfil fica inativo, deixa de aceitar novos cadastros manuais (RN 2) e os seus jogos continuam no catálogo.
+A remoção de um jogo realizada por um Administrador deve ser obrigatoriamente do tipo lógica (soft delete) caso existam dados vinculados (reviews, histórico no journal ou presenças em listas), preservando a integridade referencial do banco de dados relacional; sem dados vinculados, a exclusão do jogo é definitiva. A remoção de um perfil de desenvolvedora é sempre lógica: o perfil fica inativo, deixa de aceitar novos cadastros manuais (RN 2) e os seus jogos continuam no catálogo. Um gênero só pode ser excluído pelo Administrador quando nenhum jogo o utiliza.
 Consultas
 consultar jogos do catálogo local filtrando por título, gênero, desenvolvedora, origem (API vs. Criador) ou status de ativação
 
@@ -314,7 +314,7 @@ RN 1
 Título
 restrição de propriedade do diário
 Descrição
-O usuário possui acesso exclusivo para alterar ou excluir as entradas registradas no seu próprio journal. Nas anotações manuais, pode consultar seu histórico textual privado e restaurar uma revisão anterior. Criação e alterações textuais preservam snapshots imutáveis de título, texto, jogo, data, tags e spoiler, com número, autor e horário. Restaurar gera uma nova revisão sem apagar as anteriores, revalida as regras atuais e mantém os anexos atuais, sem recuperar imagens excluídas. Histórico e entrada são gravados ou desfeitos na mesma transação; excluir a entrada apaga também as revisões. Entradas anteriores à implantação preservam seu estado a partir da primeira edição, sem inventar alterações passadas.
+O usuário possui acesso exclusivo para alterar ou excluir as entradas registradas no seu próprio journal.
 RN 2
 Título
 gerenciamento de anexos e mídias
@@ -330,6 +330,11 @@ Título
 journal manual somente com jogos da biblioteca
 Descrição
 Uma entrada manual só pode ser associada a um jogo que esteja na biblioteca do usuário, ao criar ou ao trocar o jogo da entrada. Entradas automáticas da timeline (F-16) não passam por essa regra, e uma entrada antiga mantém o jogo mesmo que ele saia da biblioteca.
+RN 5
+Título
+histórico de revisões das anotações manuais
+Descrição
+A criação e cada alteração textual de uma anotação manual geram uma revisão imutável com título, texto, jogo, data, tags e spoiler, além de número sequencial, autor e horário; alterar só as imagens não gera revisão. Somente o dono consulta o histórico, que é privado mesmo quando a anotação aparece no perfil público, e pode restaurar uma revisão anterior. Restaurar gera uma nova revisão sem apagar as anteriores, revalida as regras atuais e mantém os anexos atuais, sem recuperar imagens excluídas. Histórico e entrada são gravados ou desfeitos na mesma transação, e excluir a entrada apaga também as revisões. Entradas anteriores à implantação passam a ter histórico a partir da primeira edição.
 Consultas
 consultar as entradas de journal do usuário filtrando por jogo, tag ou intervalo de datas; consultar o histórico textual privado paginado da anotação manual, da revisão mais recente à mais antiga
 Complexidade

@@ -155,7 +155,7 @@ public class GerenciarJournal {
             }
             var dados = new DadosEntrada(revisao.jogoId(), revisao.dataSessao(), revisao.titulo(),
                     revisao.texto(), revisao.tags(), revisao.contemSpoiler());
-            validarDados(dono, dados, true);
+            validarDados(dono, dados, !Objects.equals(atual.jogoId(), dados.jogoId()));
             // A restauração conserva somente os anexos atuais, nunca arquivos das versões antigas.
             return editar(id, dados, null, List.of(), numero);
         });
