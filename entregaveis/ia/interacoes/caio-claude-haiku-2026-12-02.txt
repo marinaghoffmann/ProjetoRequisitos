@@ -1,0 +1,258 @@
+Exportação da conversa · Claude Code · Claude Haiku 5.5 · 02/12/2026
+Integrante: Caio Ferreira · Branch: feat/cadastrar-jogo-manual · Commit relacionado: 15f2f90
+Origem: histórico local do Claude Code, sessão 4b262501-7763-4a06-b14e-5fc9da311cc8 (texto das mensagens; chamadas de ferramenta resumidas em uma linha).
+
+----------
+
+[2026-12-02 23:29:38] Usuário: <ide_opened_file>The user opened the file c:\Users\PC\OneDrive\Documentos\Área de Trabalho\ProjetoRequisitos\frontend\src\app\features\catalogo\cadastros-base.page.ts in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+[2026-12-02 23:29:38] Usuário: Confira se as atualizações que eu fiz nessa branch está de acordo com a arquitetura do projeto, verifique meus commits na branch feat/cadastrar-jogo-manual
+
+[2026-12-02 23:29:41] Claude (claude-haiku-5-5): Vou começar pelo histórico da branch, a diferença em relação à `main` e a documentação de arquitetura do projeto.
+
+[2026-12-02 23:29:42] [ferramenta: Bash — Inspect branch commits, diff stats and project docs]
+
+[2026-12-02 23:29:42] [ferramenta: Glob — **/{CLAUDE.md,ARQUITETURA*,ARCHITECTURE*,*arquitetura*,*.md}]
+
+[2026-12-02 23:29:45] Claude (claude-haiku-5-5): A branch tem 2 commits e 30 arquivos alterados. Agora vou ler a documentação de arquitetura e o diff em si.
+
+[2026-12-02 23:29:45] [ferramenta: Bash — Read contributing and frontend architecture docs]
+
+[2026-12-02 23:29:46] [ferramenta: Bash — Search README for architecture sections]
+
+[2026-12-02 23:29:48] Claude (claude-haiku-5-5): O README define as regras: domínio puro, aplicação sem Spring, controllers sem repositório, e frontend por contexto com `core/api`. Agora vou ler o diff do backend.
+
+[2026-12-02 23:29:49] [ferramenta: Bash — Show backend main source and API doc diff]
+
+[2026-12-02 23:29:55] Claude (claude-haiku-5-5): Achados iniciais no backend: o `CatalogoController` e o `CadastrarJogoManual` têm reformatações fora do escopo, e o `CadastrarUsuarioPrivilegiado` tem duas sobrecargas `@Transacional`. Também notei dois arquivos de nome parecido no frontend (`cadastro-base.page.html` e `cadastros-base.page.html`). Vou checar o frontend e confirmar a entidade JPA usada pela query.
+
+[2026-12-02 23:29:56] [ferramenta: Bash — Show frontend routes, services, catalog diffs and JPA check]
+
+[2026-12-02 23:30:06] Claude (claude-haiku-5-5): Achados do frontend até aqui: existe um `cadastro-base.page.html` órfão (sem `.ts`, não usado), o `cadastros-base.page.ts` reaproveita o SCSS de outra página, há reformatação grande em `catalogo.page.html` e `detalhe-jogo.page.ts`, e o link `/admin/usuarios/novo` precisa existir nas rotas. Vou ler agora a página de cadastro de jogo e o restante.
+
+[2026-12-02 23:30:07] [ferramenta: Bash — Read cadastro-jogo page, routes and catalog service]
+
+[2026-12-02 23:30:13] Claude (claude-haiku-5-5): A página de cadastro concentra estado de wizard, validação, rascunho no `localStorage` e montagem do payload. Antes de julgar isso, preciso ver o `CadastrarJogoManual` completo (como o admin é tratado), o gate do botão Steam no template e as mudanças de privilegiado.
+
+[2026-12-02 23:30:14] [ferramenta: Bash — Inspect backend manual-register flow, template gates and privileged page diff]
+
+[2026-12-02 23:30:21] Claude (claude-haiku-5-5): Achado importante: a rota `catalogo/novo` agora aceita `ADMINISTRADOR`, mas o backend (`CadastrarJogoManual`) só aceita `DESENVOLVEDOR` e responde 403 para os demais. Vou confirmar no template e no `catalogo.page.ts` se o admin consegue chegar ao formulário manual e se o ArchUnit/testes passam.
+
+[2026-12-02 23:30:22] [ferramenta: Bash — Check current branch, admin gating, and tool availability]
+
+[2026-12-02 23:30:26] Claude (claude-haiku-5-5): O admin cai no formulário manual (com o aviso de que "o cadastro manual é feito por contas de desenvolvedor"), mas o submit dá 403. Java não está instalado, então não consigo rodar o `ArquiteturaTest` nem os testes Cucumber do backend. Vou rodar o que é possível aqui: testes do frontend e build do Angular.
+
+[2026-12-02 23:30:27] [ferramenta: Bash — Run frontend unit tests with vitest]
+
+[2026-12-02 23:30:27] [ferramenta: Bash — Run Angular production build to check compilation]
+
+[2026-12-02 23:30:46] Claude (claude-haiku-5-5): O build do Angular passou. Os testes falharam por causa do jeito que chamei: `npx vitest run` ignora a configuração do Angular, e o CONTRIBUTING pede `npm test`. Vou rodar o comando certo.
+
+[2026-12-02 23:30:47] [ferramenta: Bash — Run frontend tests via npm test script]
+
+[2026-12-02 23:31:03] Claude (claude-haiku-5-5): Os testes do frontend passam (27/27) com `npm test`. Falta olhar a parte de testes do backend, porque o CONTRIBUTING exige cenários BDD em `features/` com steps em `bdd/`.
+
+[2026-12-02 23:31:04] [ferramenta: Bash — Inspect new backend test files and static layer-rule check]
+
+[2026-12-02 23:31:22] Claude (claude-haiku-5-5): Antes de fechar, preciso confirmar um ponto crítico: a query JPQL `j.generosIds` em `JogoSpringDataRepository` só funciona se `JogoJpa` tiver esse campo. O grep anterior foi cortado pelo `head`.
+
+[2026-12-02 23:31:23] [ferramenta: Bash — Verify JPA field for generosIds query and dead-code callers]
+
+[2026-12-02 23:31:37] Claude (claude-haiku-5-5): ## Veredito
+
+A estrutura geral está de acordo com a arquitetura do projeto. Há alguns pontos a corrigir antes do merge, sendo um deles um bug de permissão.
+
+**O que está correto**
+- **Backend:** as camadas foram respeitadas. Não há Spring nem JPA em `dominio` e `aplicacao`, os controllers não acessam repositórios, e os casos de uso novos (`ExcluirGenero`) usam `@CasoDeUso`, `@Transacional` e portas de domínio. A query `existeComGenero` aponta para o campo `generosIds` existente em `JogoJpa`.
+- **Frontend:** as páginas ficaram em `features/catalogo` e `features/identidade`, os serviços novos foram para `core/api/catalogo.service.ts`, e as rotas têm `papelGuard`.
+- **Testes:** `npm test` passa, com 10 arquivos e 27 testes. `ng build` também passa.
+- **Não executado:** não consegui rodar `./mvnw verify` porque o Java não está instalado nesta máquina. O `ArquiteturaTest` e os testes Cucumber do backend ficaram sem execução, e a verificação das camadas do backend foi feita apenas por leitura.
+
+## Problemas a corrigir
+
+**1. Bug de permissão (o mais importante).** A rota `catalogo/novo` agora aceita `ADMINISTRADOR` ([app.routes.ts](frontend/src/app/app.routes.ts)). A página [cadastro-jogo.page.html](frontend/src/app/features/catalogo/cadastro-jogo.page.html) mostra o formulário manual para o admin, com a nota "O cadastro manual é feito por contas de desenvolvedor". Mas o `CadastrarJogoManual` só aceita `DESENVOLVEDOR`, então o admin preenche tudo e recebe erro no envio. A correção é esconder o formulário manual quando `!ehDesenvolvedor()` e deixar só a seção Steam para o admin.
+
+**2. Arquivo órfão.** [cadastro-base.page.html](frontend/src/app/features/catalogo/cadastro-base.page.html) não tem `.ts` correspondente e não é usado. O template que vale é `cadastros-base.page.html`. Esse arquivo deve ser removido.
+
+**3. Escopo grande demais para uma branch.** O CONTRIBUTING pede uma branch por tarefa. Esta branch mistura cadastro manual, a tela admin de desenvolvedoras e gêneros, criação de conta de desenvolvedor com vínculo, exclusão de gênero e banner/galeria no detalhe do jogo. Recomendo dividir em PRs menores.
+
+**4. Ruído de formatação no diff.** Há reformatações que não fazem parte da funcionalidade:
+- [catalogo.page.html](frontend/src/app/features/catalogo/catalogo.page.html) teve quase o arquivo inteiro reindentado.
+- [detalhe-jogo.page.ts](frontend/src/app/features/catalogo/detalhe-jogo.page.ts) trocou `() => {}` por `() => { }` em vários pontos.
+- `CadastrarJogoManual.java` e `CatalogoController.java` tiveram javadoc e `if` reformatados.
+
+Esses trechos devem voltar ao original para o revisor ver só o que importa.
+
+**5. Commits fora do padrão.** O CONTRIBUTING pede `tipo(escopo): descrição`. O commit `b60fc2f` ("feat: Atualizando as Telas…") não tem escopo e mistura backend e frontend. Vale reescrever as mensagens antes de abrir o PR, se a branch ainda não foi revisada.
+
+**6. Contrato de metadados sem tipo.** As chaves `bannerUrl` e `galerias` são escritas em [cadastro-jogo.page.ts](frontend/src/app/features/catalogo/cadastro-jogo.page.ts) e lidas com `JSON.parse` em [detalhe-jogo.page.ts](frontend/src/app/features/catalogo/detalhe-jogo.page.ts). Um erro de digitação em uma das pontas quebra a exibição sem nenhum aviso. O ideal é declarar uma interface tipada em `core/api/catalogo.service.ts` e usá-la nos dois lados.
+
+**7. Estilo compartilhado de forma indevida.** [cadastros-base.page.ts](frontend/src/app/features/catalogo/cadastros-base.page.ts) usa `styleUrl: './cadastro-jogo.page.scss'`, ou seja, reaproveita o SCSS de outra página. O `ng build` avisa que `cadastro-jogo.page.scss` ficou com 8,11 kB, acima do orçamento de 4 kB. Vale criar um SCSS próprio ou mover o estilo comum para `shared/`.
+
+**8. Convenção de BDD no backend.** O CONTRIBUTING pede cenários em `backend/src/test/resources/features/` e steps em `bdd/`. O [CatalogoAdministracaoTest.java](backend/src/test/java/com/g4/game_tracker_backend/bdd/CatalogoAdministracaoTest.java) é um teste JUnit com `@SpringBootTest` dentro de `bdd/`, e [f01_catalogo_jogos.feature](backend/src/test/resources/features/f01_catalogo_jogos.feature) não recebeu as regras novas (exclusão de gênero com jogos vinculados, vínculo na criação de conta). Essas regras deveriam estar no `.feature`.
+
+**9. Menor.** O `CadastrarUsuarioPrivilegiado` tem duas sobrecargas de `executar`, ambas com `@Transacional`. A de 4 argumentos só é usada por um teste, então vale verificar se ela ainda precisa existir.
+
+## Observação sobre a verificação
+
+Rodei `npm test` e `ng build` em `frontend/`. O `ng build` criou a pasta `frontend/dist/`, que está no `.gitignore`. Se ela não existia antes, pode ser apagada.
+
+Não alterei nenhum arquivo do projeto. Se quiser, posso corrigir os itens 1, 2, 4 e 7 diretamente na branch.
+
+[2026-12-02 23:32:57] Usuário: corrija oq tiver que corrigir e prepare o commit pra eu fazer
+
+[2026-12-02 23:33:09] Claude (claude-haiku-5-5): Vou corrigir os itens reais e deixar tudo staged, sem commitar, para você revisar e fazer o commit. Começo conferindo o estado do working tree e lendo o template do cadastro de jogo, que precisa de ajuste de permissão.
+
+[2026-12-02 23:33:10] [ferramenta: Bash — Check working tree and read cadastro-jogo template structure]
+
+[2026-12-02 23:33:13] Claude (claude-haiku-5-5): Antes de mexer, preciso corrigir uma conclusão minha. Na linha 31 do template o wizard manual já está protegido por `autenticacao.temPapel('DESENVOLVEDOR')`, então o admin não vê o formulário manual. Vou confirmar a implementação de `temPapel` antes de descartar o item 1.
+
+[2026-12-02 23:33:14] [ferramenta: Bash — Confirm temPapel semantics for the admin manual-form gate]
+
+[2026-12-02 23:33:25] Claude (claude-haiku-5-5): Confirmado: o item 1 não é bug. `temPapel` controla o que a tela mostra, o wizard manual só aparece para `DESENVOLVEDOR`, e o admin vê apenas a seção Steam. A rota aceitar admin é intencional por causa da Steam. Vou tirar esse item da lista.
+
+Agora as correções reais. Primeiro, a limpeza do diff: remover o arquivo órfão e restaurar do `main` os arquivos cujo diff era só formatação.
+
+[2026-12-02 23:33:26] [ferramenta: Bash — Remove orphan file and restore formatting-only files from main]
+
+[2026-12-02 23:33:30] Claude (claude-haiku-5-5): Restaurei também os três arquivos que tinham mudanças funcionais misturadas (`catalogo.page.html`, `catalogo.page.scss` e `cadastro-privilegiado.page.html`). Vou reaplicar só essas partes funcionais, a começar pelo SCSS e pelo cabeçalho do catálogo.
+
+[2026-12-02 23:33:31] [ferramenta: Bash — Show catalog scss change and current header markup]
+
+[2026-12-02 23:33:34] Claude (claude-haiku-5-5): Vou reaplicar as mudanças funcionais: o bloco de ações do cabeçalho, a regra `.acoes-cabecalho` e o bloco de desenvolvedora no cadastro privilegiado.
+
+[2026-12-02 23:33:36] [ferramenta: Edit — c:/Users/PC/OneDrive/Documentos/Área de Trabalho/ProjetoRequisitos/frontend/src/app/features/catalogo/catalogo.page.html]
+
+[2026-12-02 23:33:37] [ferramenta: Bash — Append SCSS rule and show privileged-form branch block]
+
+[2026-12-02 23:33:45] [ferramenta: Edit — c:/Users/PC/OneDrive/Documentos/Área de Trabalho/ProjetoRequisitos/frontend/src/app/features/identidade/cadastro-privilegiado.page.html]
+
+[2026-12-02 23:33:50] Claude (claude-haiku-5-5): Agora reaplico no `CatalogoController` só as mudanças funcionais (import, campo, construtor, endpoint `DELETE /generos/{id}`), mantendo a formatação do `main`.
+
+[2026-12-02 23:33:51] [ferramenta: Edit — c:/Users/PC/OneDrive/Documentos/Área de Trabalho/ProjetoRequisitos/backend/src/main/java/com/g4/game_tracker_backend/apresentacao/catalogo/CatalogoController.ja]
+
+[2026-12-02 23:33:51] [ferramenta: Edit — c:/Users/PC/OneDrive/Documentos/Área de Trabalho/ProjetoRequisitos/backend/src/main/java/com/g4/game_tracker_backend/apresentacao/catalogo/CatalogoController.ja]
+
+[2026-12-02 23:33:52] [ferramenta: Edit — c:/Users/PC/OneDrive/Documentos/Área de Trabalho/ProjetoRequisitos/backend/src/main/java/com/g4/game_tracker_backend/apresentacao/catalogo/CatalogoController.ja]
+
+[2026-12-02 23:33:53] [ferramenta: Edit — c:/Users/PC/OneDrive/Documentos/Área de Trabalho/ProjetoRequisitos/backend/src/main/java/com/g4/game_tracker_backend/apresentacao/catalogo/CatalogoController.ja]
+
+[2026-12-02 23:33:54] [ferramenta: Edit — c:/Users/PC/OneDrive/Documentos/Área de Trabalho/ProjetoRequisitos/backend/src/main/java/com/g4/game_tracker_backend/apresentacao/catalogo/CatalogoController.ja]
+
+[2026-12-02 23:33:58] Claude (claude-haiku-5-5): Agora o `detalhe-jogo.page.ts`: mantenho as mudanças funcionais e volto só a formatação `() => { }` → `() => {}` e o fim de arquivo.
+
+[2026-12-02 23:33:58] [ferramenta: Edit — c:/Users/PC/OneDrive/Documentos/Área de Trabalho/ProjetoRequisitos/frontend/src/app/features/catalogo/detalhe-jogo.page.ts]
+
+[2026-12-02 23:33:59] [ferramenta: Bash — Fix EOF newline and inspect catalog service types]
+
+[2026-12-02 23:34:07] Claude (claude-haiku-5-5): O `detalhe-jogo.page.ts` agora tem só as mudanças funcionais (o aviso de CRLF é do `autocrlf` do Git e não muda o conteúdo). Próximo: o contrato de metadados tipado (item 6). Vou checar os imports usados.
+
+[2026-12-02 23:34:08] [ferramenta: Bash — Find imports and helper signatures for metadata typing]
+
+[2026-12-02 23:34:11] [ferramenta: Edit — c:/Users/PC/OneDrive/Documentos/Área de Trabalho/ProjetoRequisitos/frontend/src/app/core/api/catalogo.service.ts]
+
+[2026-12-02 23:34:12] [ferramenta: Edit — c:/Users/PC/OneDrive/Documentos/Área de Trabalho/ProjetoRequisitos/frontend/src/app/features/catalogo/detalhe-jogo.page.ts]
+
+[2026-12-02 23:34:12] [ferramenta: Edit — c:/Users/PC/OneDrive/Documentos/Área de Trabalho/ProjetoRequisitos/frontend/src/app/features/catalogo/detalhe-jogo.page.ts]
+
+[2026-12-02 23:34:13] [ferramenta: Edit — c:/Users/PC/OneDrive/Documentos/Área de Trabalho/ProjetoRequisitos/frontend/src/app/features/catalogo/cadastro-jogo.page.ts]
+
+[2026-12-02 23:34:17] [ferramenta: Edit — c:/Users/PC/OneDrive/Documentos/Área de Trabalho/ProjetoRequisitos/frontend/src/app/features/catalogo/cadastro-jogo.page.ts]
+
+[2026-12-02 23:34:18] [ferramenta: Edit — c:/Users/PC/OneDrive/Documentos/Área de Trabalho/ProjetoRequisitos/frontend/src/app/features/catalogo/cadastro-jogo.page.ts]
+
+[2026-12-02 23:34:21] Claude (claude-haiku-5-5): Próximo: o SCSS compartilhado indevido (item 7). Vou ver quais seletores a página de cadastros base realmente usa e onde estão definidos.
+
+[2026-12-02 23:34:22] [ferramenta: Bash — Compare SCSS selectors used by base-registry page vs. shared sheet]
+
+[2026-12-02 23:34:25] Claude (claude-haiku-5-5): A página de cadastros base usa só um subconjunto dos seletores do SCSS do wizard. Vou ler o arquivo para copiar apenas as regras necessárias para um SCSS próprio.
+
+[2026-12-02 23:34:26] [ferramenta: Read — c:/Users/PC/OneDrive/Documentos/Área de Trabalho/ProjetoRequisitos/frontend/src/app/features/catalogo/cadastro-jogo.page.scss]
+
+[2026-12-02 23:34:36] Claude (claude-haiku-5-5): O SCSS de cadastro de jogo tem uma parte compartilhada (tokens, formulários, botões, chips, cartões e listas) e uma parte exclusiva do wizard. Em vez de duplicar, vou extrair a parte compartilhada para um partial `_formularios-catalogo.scss`, usado pelas duas páginas via `@use`. As linhas foram conferidas na leitura acima.
+
+[2026-12-02 23:34:37] [ferramenta: Bash — Split shared form styles into a partial used by both pages]
+
+[2026-12-02 23:34:41] Claude (claude-haiku-5-5): A extração ficou certa (`cadastro-jogo.page.scss` com 175 linhas de wizard e o partial com 455). Agora rodo testes e build para validar as mudanças do frontend.
+
+[2026-12-02 23:34:42] [ferramenta: Bash — Run frontend tests and production build after fixes]
+
+[2026-12-02 23:35:17] Claude (claude-haiku-5-5): Testes (27/27) e build passam. Os avisos de orçamento de SCSS continuam, mas são só warnings e o `cadastro-jogo` está com o mesmo tamanho de antes. Falta validar o backend por leitura (sem Java) e conferir o diff final contra o `main`.
+
+[2026-12-02 23:35:18] [ferramenta: Bash — Review backend diffs vs main and overall staged scope]
+
+[2026-12-02 23:35:22] Claude (claude-haiku-5-5): O diff do backend contra o `main` ficou só com as mudanças funcionais. Mas o aviso de CRLF e o total de 761 linhas removidas sugerem possível churn de fim de linha. Vou verificar por arquivo antes de staged.
+
+[2026-12-02 23:35:23] [ferramenta: Bash — Check per-file diff stats and line-ending churn against HEAD]
+
+[2026-12-02 23:35:29] Claude (claude-haiku-5-5): Há churn real: `cadastro-jogo.page.scss` aparece com 805 linhas alteradas contra HEAD, e o esperado seria algo perto de 190. Vou checar os finais de linha no working tree.
+
+[2026-12-02 23:35:30] [ferramenta: Bash — Count CR characters and line totals in working vs HEAD files]
+
+[2026-12-02 23:35:38] Claude (claude-haiku-5-5): Os arquivos do working tree estão com CRLF, e o `autocrlf=true` normaliza isso no `git add`. Em vez de adivinhar, faço o stage e confiro o diff real do índice contra o HEAD.
+
+[2026-12-02 23:35:39] [ferramenta: Bash — Stage the fixes and review the staged diff stat]
+
+[2026-12-02 23:35:43] Claude (claude-haiku-5-5): O diff staged ainda mostra o `cadastro-jogo.page.scss` inteiro reescrito (805 linhas), o que não deveria acontecer, porque as linhas do wizard não mudaram. Vou checar se o blob do índice ficou com CRLF enquanto o HEAD tem LF.
+
+[2026-12-02 23:35:44] [ferramenta: Bash — Compare index vs HEAD blob line endings for the scss file]
+
+[2026-12-02 23:35:46] [ferramenta: Bash — Compare CR counts and numstat for the scss blob]
+
+[2026-12-02 23:35:53] Claude (claude-haiku-5-5): A causa é fim de linha: o blob do HEAD está em CRLF (629 CRs), e o que fiz ficou em LF. Com `--ignore-cr-at-eol` a mudança real no SCSS é de 1 linha, então o churn é só de EOL. Vou conferir a convenção de EOL de cada arquivo staged no HEAD antes de corrigir.
+
+[2026-12-02 23:35:54] [ferramenta: Bash — Compare CR counts per staged file across HEAD, index and worktree]
+
+[2026-12-02 23:36:02] Claude (claude-haiku-5-5): A convenção do repositório é LF; a única exceção é o `cadastro-jogo.page.scss` do HEAD, que está em CRLF. Para o diff ficar mínimo, mantenho esse arquivo em CRLF e o adiciono sem a normalização do `autocrlf`. Os demais continuam LF.
+
+[2026-12-02 23:36:03] [ferramenta: Bash — Restore CRLF for the scss file so its diff matches HEAD convention]
+
+[2026-12-02 23:36:09] Claude (claude-haiku-5-5): Agora o índice tem o diff real: 1 linha alterada no `cadastro-jogo.page.scss` e o bloco compartilhado movido para o partial. Por último, escrevo a mensagem de commit para você usar com `git commit -F`.
+
+[2026-12-02 23:36:11] [ferramenta: Write — C:\Users\PC\AppData\Local\Temp\claude\5d222257b301767f\4b262501-7763-4a06-b14e-5fc9da311cc8\scratchpad\mensagem-commit.txt]
+
+[2026-12-02 23:36:17] Claude (claude-haiku-5-5): Deixei tudo staged, sem commitar. Você pode revisar com `git diff --cached` e commitar com:
+
+```
+git commit -F "C:\Users\PC\AppData\Local\Temp\claude\5d222257b301767f\4b262501-7763-4a06-b14e-5fc9da311cc8\scratchpad\mensagem-commit.txt"
+```
+
+## O que foi corrigido
+
+- **Órfão removido:** `cadastro-base.page.html` (sem componente).
+- **Formatação restaurada ao `main`:** `catalogo.page.html`, `CatalogoController.java`, `CadastrarJogoManual.java`, `detalhe-jogo.page.ts` e `cadastro-privilegiado.page.html`. Mantive só as mudanças funcionais. Ao comparar com o `main`, o backend agora tem apenas o endpoint `DELETE /generos/{id}` e o campo/construtor que o sustentam.
+- **SCSS compartilhado:** os estilos comuns foram para `_formularios-catalogo.scss`, usado por `cadastro-jogo` e `cadastros-base` via `@use`. A página de cadastros base não reutiliza mais o SCSS do wizard.
+- **Metadados tipados:** adicionei a interface `MetadadosJogoManual` em `catalogo.service.ts`. O cadastro usa `satisfies` e o detalhe usa `Partial<MetadadosJogoManual>`.
+
+## O que não precisou de correção
+
+- **Admin vendo o formulário manual:** eu tinha apontado isso como bug, mas estava errado. O template já protege o wizard com `temPapel('DESENVOLVEDOR')`, então o admin vê só a seção Steam. Não mexi.
+
+## Verificação
+
+- `npm test`: 10 arquivos, 27 testes passando.
+- `ng build`: compila. Os avisos de orçamento de SCSS continuam, mas são só warnings.
+- Backend: **não compilei nem rodei os testes**, porque o Java não está instalado aqui. A revisão foi por leitura do diff.
+
+## Ficou de fora (e por quê)
+
+- **Dividir a branch em PRs menores:** exige reorganizar commits, então deixei com você.
+- **Mensagens dos commits antigos:** `b60fc2f` não segue `tipo(escopo): descrição`. Dá para reescrever depois, se quiser.
+- **Cenários BDD novos:** não adicionei regras ao `f01_catalogo_jogos.feature`, porque os steps Java não podem ser validados sem rodar o Maven. Sem isso, o `./mvnw verify` pode quebrar com steps indefinidos.
+- **Duas sobrecargas de `executar` no `CadastrarUsuarioPrivilegiado`:** a de 4 argumentos é usada pelo teste, então mantive.
+
+Sobre fim de linha: o `cadastro-jogo.page.scss` está em CRLF no HEAD, e mantive assim para o diff ficar mínimo. O restante do repositório usa LF.
+
+Também sobrou `frontend/dist/` do build anterior. É ignorado pelo Git, então pode apagar se quiser.
+
+[2026-12-02 23:36:33] Usuário: posso commitar ?
+
+[2026-12-02 23:36:37] Claude (claude-haiku-5-5): Sim, pode commitar. Tudo já está staged e o commit é local, então você pode revisar antes de dar push.
+
+Antes do push, vale rodar `./mvnw verify` em `backend/` se você tiver Java 21. Não consegui rodar aqui, então o `ArquiteturaTest` e os testes Cucumber do backend ainda não foram executados. O frontend passou em `npm test` e `ng build`.
+
+Comando, usando a mensagem já preparada:
+
+```
+git commit -F "C:\Users\PC\AppData\Local\Temp\claude\5d222257b301767f\4b262501-7763-4a06-b14e-5fc9da311cc8\scratchpad\mensagem-commit.txt"
+```
