@@ -12,7 +12,7 @@ descritas abaixo. As interações registradas ficam em [`interacoes/`](interacoe
 
 | Ferramenta | Quem usou | Para quê |
 |---|---|---|
-| Claude Code (Anthropic) | Marina Hoffmann | Diagnóstico da entrega, refatoração da camada de aplicação da F-19 e da F-20, padrões Proxy e Template Method, correção do CML, Docker e documentação (ver [registro de 17/11/2026](interacoes/marina-claude-code-2026-11-17.md)) |
+| Claude Code (Anthropic) | Marina Hoffmann | F-19 e F-20 (camada de aplicação, padrões Proxy e Template Method); também código de funcionalidades de colegas: F-01 (exclusão lógica e definitiva, Proxy de cache da Steam), F-06 e F-07 (steps Cucumber e correções), F-12 (lançamentos reagindo à desativação do jogo), F-13 (Iterator das respostas), F-14 (regras da moderação no domínio e Decorator de conteúdo removido), F-15 (listagem do journal), F-16 e F-17 (casos de uso sem Spring e ligação dos observadores) e o frontend no padrão do protótipo; diagnóstico, CML, Docker, revisão final e documentação (ver [registro](interacoes/marina-claude-code-2026-11-17.md)) |
 | `TODO(grupo)` | Lavínia Maranhão | `TODO(grupo)` |
 | Claude (Anthropic), pelo navegador; GitHub Copilot; Claude Haiku 5.5 | Caio Ferreira | F-01 (catálogo e importação), F-06 (wishlist), F-07 (Currently Playing), biblioteca no perfil e ajustes de CSS (ver [registro](interacoes/caio-claude-2026-11-22.md)); fluxos administrativos com o Copilot (`7a73b90`) e revisão e ajustes do cadastro manual com o Claude Haiku 5.5 (`15f2f90`, conversa em [registro do Caio](interacoes/caio-claude-2026-11-22.md#conversa-02-12)). A conversa com o Copilot não pode ser exportada: o registro foi apagado. |
 | Claude (Anthropic) e Claude Code | Davi Marques | Backend, steps BDD, telas e documentação da F-18 (anúncios), da F-13 (fórum), da F-17 (estatísticas), da F-16 (journal automático) e da F-21 (reputação); ligação da wishlist (F-06) às estatísticas (ver [registro](interacoes/davi-claude-2026-10-a-11.md)) |
@@ -27,13 +27,13 @@ Marque com X onde houve uso de IA. Deixe em branco onde não houve.
 | Artefato / fase | Uso de IA | Observação |
 |---|---|---|
 | Histórias de usuário e regras de negócio | `TODO(grupo)` | |
-| Descrição do domínio (linguagem onipresente) | `TODO(grupo)` | |
+| Descrição do domínio (linguagem onipresente) | X | Marina: glossário alinhado ao código do marketplace (17/11) e aos nomes do código e do CML (06/12). `TODO(grupo)`: dizer se o texto original usou IA |
 | Mapa de histórias | `TODO(grupo)` | |
 | Protótipo (Figma Make) | X | O Figma Make é uma ferramenta de geração assistida por IA. Davi: protótipo no Figma e exportação do protótipo funcional com o Figma Make |
-| Modelo CML (Context Mapper) | X | Correção de sintaxe e do Context Map em 17/11/2026 |
+| Modelo CML (Context Mapper) | X | Marina: correção de sintaxe e do Context Map em 17/11/2026 e alinhamento dos nomes ao código em 06/12/2026 |
 | Cenários BDD (`.feature`) | X | Davi: steps da F-18, F-13, F-16, F-17 e F-21 (os `.feature` vieram das histórias do grupo); `TODO(grupo)` para as demais |
-| Código do backend | X | F-19 e F-20 (Marina); F-18, F-13, F-16, F-17 e F-21 (Davi); F-08, F-06 e F-12 (Bruno); `TODO(grupo)` para as demais |
-| Código do frontend | X | Davi: telas do marketplace (F-18), fórum (F-13), timeline (F-16), ficha de estatísticas (F-17) e perfil do vendedor (F-21); Bruno: telas de favoritos, perfil público e journal; `TODO(grupo)` para as demais |
+| Código do backend | X | F-19 e F-20 (Marina), e também F-01, F-06, F-07, F-12, F-13, F-14, F-15, F-16 e F-17 (Marina, ver o registro dela); F-18, F-13, F-16, F-17 e F-21 (Davi); F-08, F-06 e F-12 (Bruno); `TODO(grupo)` para as demais |
+| Código do frontend | X | Marina: shell e telas de todas as funcionalidades no padrão do protótipo (18 e 19/11); Davi: telas do marketplace (F-18), fórum (F-13), timeline (F-16), ficha de estatísticas (F-17) e perfil do vendedor (F-21); Bruno: telas de favoritos, perfil público e journal; `TODO(grupo)` para as demais |
 | Infraestrutura (Docker) | X | `docker-compose.yml` e Dockerfiles em 17/11/2026 |
 | README e documentação | X | README, `docs/` e esta pasta em 17/11/2026; documentação da API e das regras da F-18, F-13, F-16, F-17 e F-21 (Davi); descrição e registro de uso de IA nas F-08, F-06 e F-12 (Bruno) |
 
