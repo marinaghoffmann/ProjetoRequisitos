@@ -4,23 +4,31 @@
 //
 // Convencoes:
 //  - Sem acentos em identificadores, strings e comentarios (compatibilidade com o Context Mapper).
-//  - "F-NN" referencia a funcionalidade do documento de requisitos e o mapa de historias.
-//  - "RN n" referencia as regras de negocio de cada funcionalidade.
-//  - Cada Bounded Context implementa um Subdomain e agrupa uma ou mais funcionalidades.
+//  - "F-NN" e "RN n" seguem a numeracao oficial de entregaveis/historias/historias_game_tracker.txt.
+//  - Cada Bounded Context implementa um Subdomain e corresponde a um pacote do backend
+//    (com.g4.game_tracker_backend.<camada>.<pacote>), indicado no comentario do contexto.
+//  - Os nomes de agregados, entidades, value objects, enums, eventos e servicos sao os das classes Java.
+//  - Identidade: o codigo usa UUID gerado no dominio (sem Value Object XxxId), entao os atributos de
+//    identidade e as referencias entre agregados aparecem como "UUID xxxId". Agregados se referenciam
+//    so por Id.
+//  - Repositorios: o Context Mapper exige o sufixo "Repository". No codigo, a interface do dominio usa
+//    o sufixo "Repositorio" (ReviewRepository aqui = ReviewRepositorio no codigo), com os mesmos metodos.
+//  - "Application" lista os casos de uso (pacote aplicacao.<contexto>); os "Service" dentro de um
+//    Aggregate sao servicos e portas do dominio.
 //
 // Funcionalidades modeladas:
-//  F-01 Catalogo (API externa + cadastro manual pelo Criador) e Desenvolvedoras
-//  F-02 Reviews e avaliacoes categoriais (CRUD completo)
+//  F-01 Catalogo (API externa Steam + cadastro manual pelo Criador) e Desenvolvedoras
+//  F-02 Reviews e avaliacoes categoriais
 //  F-04 Listas personalizadas e seus itens
 //  F-06 Wishlist
-//  F-07 Currently Playing
+//  F-07 Currently Playing (JogandoAgora)
 //  F-08 Favoritos e personalizacao do perfil publico
 //  F-10 Engine de similares e feedback de relevancia
 //  F-11 Registros de "zerado" e contagem de conclusoes
 //  F-12 Lancamentos futuros, alertas e historico de cronograma
 //  F-13 Forum (topicos e respostas encadeadas)
 //  F-14 Central de moderacao, auditoria e denuncias
-//  F-15 Journal individual (CRUD, anexos, tags, spoiler)
+//  F-15 Journal individual (anexos, tags, spoiler e historico de revisoes)
 //  F-16 Automacao da timeline do journal por eventos
 //  F-17 Engine de estatisticas da comunidade
 //  F-18 Anuncios do marketplace
@@ -28,17 +36,13 @@
 //  F-20 Pedido, checkout com custodia (escrow) e entrega
 //  F-21 Reputacao de compradores e vendedores
 //
-// Padroes de projeto (GoF) no modelo. [codigo] = implementado no backend; [previsto] = so no modelo.
-//  - Strategy        : F-10 (ISimilaridadeStrategy) e F-20 (IFormaPagamentoStrategy)              [codigo]
-//  - Observer        : F-16 e F-17 (observadores dos eventos de review, zerado e compra)          [codigo]
-//  - Proxy           : F-19 (ConversasDoParticipante: proxy de protecao da RN 3)                  [codigo]
-//  - Template Method : F-19 e F-20 (RotinaDePrazo: reserva de 48 h, envio e custodia)              [codigo]
-//  - Template Method : F-14 (FluxoAcaoModerativa: validar, aplicar, registrar, notificar)           [codigo]
-//  - Template Method : F-01 (CadastroJogoTemplate: origem API x origem Manual/Criador)            [previsto]
-//  - Proxy           : F-01 (CapturasEmCache: cache das capturas da Steam)                       [codigo]
-//  - Decorator       : F-15 (SpoilerMascaradoDecorator) e F-14 (ConteudoRemovidoDecorator) sobre IConteudoExibivel [codigo]
-//  - Iterator        : F-13 (IteradorDeRespostas: respostas encadeadas em profundidade)          [codigo]
-//  - Iterator        : F-13 e F-16 (paginacao de topicos e navegacao da timeline)                 [previsto]
+// Padroes de projeto (GoF), todos implementados no backend:
+//  - Strategy        : F-10 (SimilaridadeStrategy) e F-20 (EstrategiaDePagamento)
+//  - Observer        : F-16 e F-17 (ObservadorEventosPlataforma, ObservadorEstatisticaJogo, porta PublicadorDeEventos)
+//  - Proxy           : F-19 (ConversasDoParticipante, protecao da RN 3) e F-01 (CapturasEmCache, cache da Steam)
+//  - Template Method : F-19 e F-20 (RotinaDePrazo) e F-14 (FluxoAcaoModerativa)
+//  - Decorator       : F-15 (SpoilerMascaradoDecorator) e F-14 (ConteudoRemovidoDecorator) sobre IConteudoExibivel
+//  - Iterator        : F-13 (IteradorDeRespostas: respostas encadeadas em profundidade)
 // =============================================================================
 
 Domain GameTracker {
@@ -60,12 +64,12 @@ Domain GameTracker {
 
     Subdomain BibliotecaPessoalSubdomain {
         type CORE_DOMAIN
-        domainVisionStatement = "Organizacao da vida gamer do jogador: listas personalizadas, wishlist priorizada, currently playing, perfil publico com favoritos e registro de jogos zerados."
+        domainVisionStatement = "Organizacao da vida gamer do jogador: biblioteca, listas personalizadas, wishlist priorizada, jogos em andamento, perfil publico com favoritos e registro de jogos zerados."
     }
 
     Subdomain DescobertaJogosSubdomain {
         type CORE_DOMAIN
-        domainVisionStatement = "Descoberta de novos jogos por similaridade (generos, tags e estudio), refinada pelo feedback da comunidade e por ajustes manuais de administradores."
+        domainVisionStatement = "Descoberta de novos jogos por similaridade (generos, tags e estudio), refinada pelo feedback da comunidade e por ajustes manuais de administradores, e busca global."
     }
 
     Subdomain DiarioJogatinaSubdomain {
@@ -85,197 +89,176 @@ Domain GameTracker {
 
     Subdomain NotificacaoSubdomain {
         type GENERIC_SUBDOMAIN
-        domainVisionStatement = "Sink transversal que recebe eventos de outros contextos (lancamento proximo, data adiada, advertencia da moderacao) e entrega notificacoes ao usuario."
+        domainVisionStatement = "Sink transversal que recebe eventos de outros contextos (lancamento proximo, data adiada, advertencia e acao da moderacao) e entrega notificacoes ao usuario."
     }
 }
 
 
 // =============================================================================
-// IDENTIDADE
+// IDENTIDADE - pacote identidade (T02 e base de propriedade/papeis de todas as funcionalidades)
 // =============================================================================
 BoundedContext ContextoIdentidadeUsuario implements IdentidadeUsuarioSubdomain {
     type = APPLICATION
+
+    Application {
+        Service RegistrarUsuario { @Usuario executar(String nome, String ^email, String senha); }
+        Service AutenticarUsuario { String executar(String ^email, String senha); }
+        Service CadastrarUsuarioPrivilegiado { @Usuario executar(String nome, String ^email, String senha, @Papel papel, UUID desenvolvedoraId); }
+        Service AlterarPapelUsuario { @Usuario executar(UUID usuarioId, @Papel papel); }
+        Service VincularDesenvolvedora { @Usuario executar(UUID usuarioId, UUID desenvolvedoraId); }   // F-01 RN 2
+        Service EditarPerfil { @Usuario executar(String nome, String bio, String localizacao); }        // F-08 RN 3
+        Service AtualizarImagemPerfil { @Usuario executar(String tipo, String extensao); }              // F-08 RN 3
+        Service ConsultarUsuarioAtual { @Usuario executar(); }
+        Service ProvisionarAdministradorInicial { void executar(); }
+        // Regras de propriedade (F-02 RN 2, F-11 RN 2, F-13 RN 2, F-15 RN 1) e de papel (F-14 RN 1)
+        Service VerificadorDeAcesso {
+            UUID usuarioAtualId();
+            void exigirPapel(@Papel papel);
+            void exigirDono(UUID donoId, String mensagem);
+        }
+    }
 
     Aggregate Usuario {
 
         Entity Usuario {
             aggregateRoot
-            - @UsuarioId            usuarioId
-            String                  nomeExibicao
-            String                  enderecoEmail
-            String                  hashSenha
-            - List<@PapelUsuario>   papeis
-            String                  desenvolvedoraVinculadaId    // F-01 RN 2: obrigatorio para o papel DESENVOLVEDOR.
-                                                                 // Id da Desenvolvedora do ContextoCatalogoJogos, guardado
-                                                                 // como valor: a identidade e upstream do catalogo.
-            DateTime                criadoEm
+            UUID                id
+            String              nome
+            String              ^email
+            String              senhaHash
+            - @Papel            papel
+            boolean             ativo
+            UUID                desenvolvedoraId        // F-01 RN 2: obrigatorio para o papel DESENVOLVEDOR
+            String              bio                     // F-08 RN 3: ate 500 caracteres (BIO_MAXIMA)
+            String              localizacao
+            String              avatarUrl
+            String              bannerUrl               // F-08 RN 3: capa de perfil (.png, .jpg, .webp)
 
-            Repository IUsuarioRepository {
-                Optional<@Usuario> buscarPorId(@UsuarioId usuarioId);
-                Optional<@Usuario> buscarPorEmail(String enderecoEmail);
+            def @Usuario editarPerfil(String nome, String bio, String localizacao);
+            def @Usuario vincularDesenvolvedora(UUID desenvolvedoraId);
+            def @Usuario comPapel(@Papel papel);
+
+            Repository UsuarioRepository {
                 @Usuario salvar(@Usuario usuario);
+                Optional<@Usuario> buscarPorId(UUID id);
+                Optional<@Usuario> buscarPorEmail(String ^email);
+                boolean existePorEmail(String ^email);
             }
         }
 
-        enum PapelUsuario { JOGADOR, DESENVOLVEDOR, MODERADOR, ADMINISTRADOR }
-        ValueObject UsuarioId { String id }
+        enum Papel { COMUM, DESENVOLVEDOR, MODERADOR, ADMINISTRADOR }
 
-        Service AutenticacaoService {
-            Boolean autenticar(String enderecoEmail, String senha);
-            Boolean possuiPapel(@UsuarioId usuarioId, @PapelUsuario papel);
-        }
+        // F-08 RN 3: valida formato e extensao da imagem de capa
+        Service CapaDePerfil { void validar(String ^url); }
 
+        // Porta para gravar avatar e capa
+        Service ArmazenamentoDeImagem { String salvar(String nomeArquivo); }
     }
 }
 
 
 // =============================================================================
-// CATALOGO (F-01, F-12)
+// CATALOGO - pacote catalogo (F-01)
 // =============================================================================
 BoundedContext ContextoCatalogoJogos implements CatalogoJogosSubdomain {
     type = FEATURE
 
-    // F-01 Importacao, cadastramento manual e gerenciamento do catalogo de jogos
+    Application {
+        Service ImportarJogoSteam { @Jogo executar(String appId); }                           // RN 1
+        Service CadastrarJogoManual { @Jogo executar(String titulo, String resumo); }        // RN 1 e RN 2
+        Service AtualizarJogoManual { @Jogo executar(UUID jogoId, String titulo); }
+        Service RemoverJogo { void executar(UUID jogoId); }                                  // RN 3
+        Service CadastrarDesenvolvedora { @Desenvolvedora executar(String nome); }
+        Service AtualizarDesenvolvedora { @Desenvolvedora executar(UUID id, String biografia); }
+        Service DesativarDesenvolvedora { void executar(UUID id); }                          // RN 3
+        Service CadastrarGenero { @Genero executar(String nome); }
+        Service ExcluirGenero { void executar(UUID id); }                                    // RN 3
+        Service ConsultarCatalogo { List<@Jogo> executar(@FiltroCatalogo filtro, int pagina, int tamanho); }
+        Service ConsultarCapturasJogo { List<String> executar(UUID jogoId); }
+        // Padrao Proxy (cache): mesma interface do BuscadorDeCapturas real (SteamCapturas)
+        Service CapturasEmCache { List<String> buscar(String appId); }
+    }
+
     Aggregate Jogo {
 
         Entity Jogo {
             aggregateRoot
-            - @JogoId                   jogoId
-            - @IdentificadorExterno     identificadorExterno      // RN 1: nulo quando a origem e MANUAL_CRIADOR
-            - @OrigemCadastro           origem                    // RN 1: API ou MANUAL_CRIADOR
-            String                      titulo                    // RN 1: unico por desenvolvedora no cadastro manual
-            - @DesenvolvedoraId         desenvolvedoraId          // RN 2: vinculo automatico no cadastro manual
-            - @UsuarioId                cadastradoPorId
-            String                      urlCapa
-            String                      resumo
-            Date                        dataLancamento
-            - List<@GeneroId>           generos
-            - List<@PlataformaId>       plataformas
-            List<String>                tags                      // usadas no calculo de similaridade (F-10)
-            - @StatusAtivacao           status                    // RN 3: INATIVO = exclusao logica
-            DateTime                    criadoEm
-            DateTime                    atualizadoEm
+            UUID                id
+            String              titulo                  // RN 1: unico por desenvolvedora no cadastro manual
+            String              tituloOriginal
+            String              slug
+            String              resumo
+            String              identificadorExterno    // RN 1: appid da Steam; nulo no cadastro manual
+            - @OrigemJogo       origem                  // RN 1: API ou MANUAL_CRIADOR
+            - @StatusCatalogo   status                  // RN 3: INATIVO = exclusao logica
+            UUID                desenvolvedoraId        // RN 2: vinculo automatico no cadastro manual
+            Set<UUID>           generosIds
+            LocalDate           dataLancamento
+            String              capaUrl
+            String              trailerUrl
+            String              metadadosJson           // tags usadas na similaridade (F-10)
 
-            Repository IJogoRepository {
+            def @Jogo atualizarDados(String titulo, String resumo, LocalDate dataLancamento);
+            def @Jogo desativar();
+
+            Repository JogoRepository {
                 @Jogo salvar(@Jogo jogo);
-                Optional<@Jogo> buscarPorId(@JogoId jogoId);
-                Optional<@Jogo> buscarPorIdentificadorExterno(@IdentificadorExterno identificador);
-                Boolean existePorTituloEDesenvolvedora(String titulo, @DesenvolvedoraId desenvolvedoraId);
-                List<@Jogo> filtrar(@FiltroCatalogo filtro, Integer pagina, Integer tamanho);
-                void remover(@JogoId jogoId);                         // exclusao fisica: somente sem vinculos
+                Optional<@Jogo> buscarPorId(UUID id);
+                Optional<@Jogo> buscarPorIdentificadorExterno(String identificadorExterno);
+                boolean existePorTituloEDesenvolvedora(String titulo, UUID desenvolvedoraId);
+                boolean existeComGenero(UUID generoId);
+                List<@Jogo> consultar(@FiltroCatalogo filtro, int pagina, int tamanho);
+                void excluir(UUID id);                  // RN 3: exclusao definitiva so sem vinculos
             }
         }
 
-        ValueObject JogoId { String id }
-
-        ValueObject IdentificadorExterno {
-            String fonte                                          // Steam
-            String codigo
-        }
-
-        enum OrigemCadastro { API, MANUAL_CRIADOR }
-        enum StatusAtivacao { ATIVO, INATIVO }
-
-        ValueObject DadosJogo {                                   // dados normalizados de entrada (API ou formulario)
-            - @IdentificadorExterno identificador
-            String                  titulo
-            String                  nomeDesenvolvedora
-            String                  urlCapa
-            String                  resumo
-            Date                    dataLancamento
-            List<String>            nomesGeneros
-            List<String>            nomesPlataformas
-            List<String>            tags
-        }
+        enum OrigemJogo { API, MANUAL_CRIADOR }
+        enum StatusCatalogo { ATIVO, INATIVO }
 
         ValueObject FiltroCatalogo {
             String              titulo
-            String              genero
-            String              desenvolvedora
-            - @OrigemCadastro   origem
-            - @StatusAtivacao   status
+            UUID                generoId
+            UUID                desenvolvedoraId
+            - @OrigemJogo       origem
+            - @StatusCatalogo   status
         }
 
-        // Padrao Template Method (GoF): CadastroJogoTemplate e classe abstrata com metodo
-        // cadastrar() final que fixa a ordem: obterDados() -> validarPermissao() -> resolverDesenvolvedora()
-        // -> verificarDuplicidade() (RN 1) -> persistir(). Subclasses concretas:
-        //  - CadastroJogoViaApi: obtem dados da base externa; duplicidade por identificador externo (update).
-        //  - CadastroJogoManualCriador: exige papel DESENVOLVEDOR e desenvolvedora ativa (RN 2);
-        //    duplicidade por titulo + desenvolvedora.
-        Service CadastroJogoTemplate {
-            @Jogo cadastrar(@DadosJogo dados, @UsuarioId solicitante);
+        // RN 3: porta que responde se ha reviews, journal ou listas com o jogo, sem o catalogo depender deles
+        Service VinculosDoJogo { boolean possuiVinculos(UUID jogoId); }
+
+        DomainEvent JogoDesativado {
+            UUID    jogoId
         }
 
-        // Padrao Proxy (GoF): IBaseExternaJogosGateway e a interface comum. SteamGateway acessa a
-        // API real; o proxy adiciona cache e tratamento de falha (no codigo: CapturasEmCache, nas capturas).
-        Service IBaseExternaJogosGateway {
-            @DadosJogo buscarPorIdentificador(@IdentificadorExterno identificador);
-            List<@DadosJogo> buscarPorTermo(String termo, Integer limite);
-        }
-
-        // RN 3: Administrador edita metadados e remove; com vinculos a remocao e logica.
-        Service GestaoCatalogoService {
-            @Jogo editarMetadados(@JogoId jogoId, @DadosJogo dados, @UsuarioId administrador);
-            void remover(@JogoId jogoId, @UsuarioId administrador);
-        }
-
-        // Porta ACL: verifica se ha reviews, entradas de journal ou itens de lista vinculados ao jogo.
-        Service IVinculosJogoGateway {
-            Boolean possuiVinculos(@JogoId jogoId);
-        }
-
-        Service ConsultaCatalogoService {
-            List<@Jogo> filtrar(@FiltroCatalogo filtro, Integer pagina, Integer tamanho);
-            @Jogo consultarDetalhe(@JogoId jogoId);
-        }
-
-        DomainEvent JogoCadastradoEvent {
-            - @JogoId           jogoId
-            - @OrigemCadastro   origem
-            Boolean             atualizacao
-        }
-
-        DomainEvent JogoDesativadoEvent {
-            - @JogoId   jogoId
-            DateTime    desativadoEm
+        DomainEvent DataJogoAlterada {
+            UUID        jogoId
+            LocalDate   anterior
+            LocalDate   nova
+            UUID        alteradoPorId
         }
     }
 
-    // F-01 Perfil institucional da desenvolvedora
     Aggregate Desenvolvedora {
 
         Entity Desenvolvedora {
             aggregateRoot
-            - @DesenvolvedoraId         desenvolvedoraId
-            String                      nome
-            String                      pais
-            String                      biografia
-            String                      site
-            - List<@RedeSocial>         redesSociais
-            - @StatusAtivacao           status                    // RN 2: precisa estar ATIVA para cadastro manual
-            DateTime                    criadaEm
-            DateTime                    atualizadaEm
+            UUID        id
+            String      nome
+            String      biografia
+            String      site
+            String      redesSociais
+            String      pais
+            boolean     ativa               // RN 3: remocao sempre logica; inativa nao aceita cadastro manual (RN 2)
 
-            Repository IDesenvolvedoraRepository {
+            def @Desenvolvedora atualizarPerfil(String biografia, String site, String redesSociais, String pais);
+            def @Desenvolvedora desativar();
+
+            Repository DesenvolvedoraRepository {
                 @Desenvolvedora salvar(@Desenvolvedora desenvolvedora);
-                Optional<@Desenvolvedora> buscarPorId(@DesenvolvedoraId desenvolvedoraId);
+                Optional<@Desenvolvedora> buscarPorId(UUID id);
                 Optional<@Desenvolvedora> buscarPorNome(String nome);
-                Integer contarJogosVinculados(@DesenvolvedoraId desenvolvedoraId);
+                List<@Desenvolvedora> listar();
             }
-        }
-
-        ValueObject DesenvolvedoraId { String id }
-
-        ValueObject RedeSocial {
-            String plataforma
-            String link
-        }
-
-        Service GestaoDesenvolvedoraService {
-            @Desenvolvedora criarPerfil(String nome, String pais, String biografia, String site, List<@RedeSocial> redes, @UsuarioId solicitante);
-            @Desenvolvedora editarPerfil(@DesenvolvedoraId desenvolvedoraId, String biografia, String site, List<@RedeSocial> redes, @UsuarioId solicitante);
-            @DesenvolvedoraId obterOuCriarPorNome(String nome);  // usado pela importacao via API
-            void remover(@DesenvolvedoraId desenvolvedoraId, @UsuarioId administrador);  // RN 3: logica se houver jogos
         }
     }
 
@@ -283,1018 +266,989 @@ BoundedContext ContextoCatalogoJogos implements CatalogoJogosSubdomain {
 
         Entity Genero {
             aggregateRoot
-            - @GeneroId generoId
+            UUID        id
             String      nome
 
-            Repository IGeneroRepository {
-                Optional<@Genero> buscarPorNome(String nome);
+            Repository GeneroRepository {
                 @Genero salvar(@Genero genero);
-                List<@Genero> listarTodos();
-                void excluir(@GeneroId generoId);                     // RN 3: so sem jogos associados
+                Optional<@Genero> buscarPorId(UUID id);
+                Optional<@Genero> buscarPorNome(String nome);
+                List<@Genero> listar();
+                void excluir(UUID id);          // RN 3: so quando nenhum jogo usa o genero
             }
         }
-
-        ValueObject GeneroId { String id }
-    }
-
-    Aggregate Plataforma {
-
-        Entity Plataforma {
-            aggregateRoot
-            - @PlataformaId plataformaId
-            String          nome
-
-            Repository IPlataformaRepository {
-                Optional<@Plataforma> buscarPorNome(String nome);
-                @Plataforma salvar(@Plataforma plataforma);
-                List<@Plataforma> listarTodas();
-            }
-        }
-
-        ValueObject PlataformaId { String id }
     }
 }
 
 
+// =============================================================================
+// LANCAMENTOS - pacote lancamentos (F-12)
+// =============================================================================
 BoundedContext ContextoLancamentos implements CatalogoJogosSubdomain {
     type = FEATURE
 
-    // F-12 Lancamentos futuros, agenda de alertas e pre-cadastros
+    Application {
+        Service GerenciarLancamentos {                                  // RN 1 e RN 3
+            @LancamentoFuturo cadastrar(UUID jogoId, LocalDate dataPrevista, @TipoDataLancamento tipoData);
+            @LancamentoFuturo alterarData(UUID lancamentoId, LocalDate novaData, @TipoDataLancamento tipoData);
+            void excluir(UUID lancamentoId);
+        }
+        Service GerenciarInteresseLancamento {                          // RN 2
+            void marcar(UUID jogoId);
+            void desmarcar(UUID jogoId);
+        }
+        Service ProcessarLancamentos {
+            void transicionar();                                        // RN 1: data confirmada -> LANCADO
+            void dispararAlertas();                                     // RN 2: 24 h antes
+        }
+        Service ConsultarLancamentos { List<@LancamentoFuturo> listar(); }
+        // Reage aos eventos do catalogo (JogoDesativado, DataJogoAlterada)
+        Service SincronizarLancamentosComCatalogo {
+            void jogoDesativado(UUID jogoId);
+            void dataAlterada(UUID jogoId, LocalDate nova);
+        }
+    }
+
     Aggregate LancamentoFuturo {
 
         Entity LancamentoFuturo {
             aggregateRoot
-            - @LancamentoId                     lancamentoId
-            - @JogoId                           jogoId
-            DateTime                            dataPrevista      // RN 1: maior que a data atual
-            - @StatusLancamento                 status            // RN 1: FUTURO_LANCAMENTO -> LANCADO
-            - @TipoDataLancamento               tipoData          // RN 1 e 2: so a data CONFIRMADA lanca e gera alerta
-            - List<@AlteracaoCronograma>        historico         // RN 3
-            DateTime                            cadastradoEm
+            UUID                            id
+            UUID                            jogoId
+            LocalDate                       dataPrevista        // RN 1: posterior a hoje
+            - @StatusLancamento             status              // RN 1: FUTURO_LANCAMENTO -> LANCADO
+            - @TipoDataLancamento           tipoData            // RN 1: estimada nao muda status nem gera alerta
+            Instant                         cadastradoEm
+            - List<@AlteracaoCronograma>    historico           // RN 3
 
-            Repository ILancamentoRepository {
+            def @LancamentoFuturo alterarData(LocalDate novaData, UUID alteradoPorId);
+            def @LancamentoFuturo lancar();
+
+            Repository LancamentoRepository {
                 @LancamentoFuturo salvar(@LancamentoFuturo lancamento);
-                Optional<@LancamentoFuturo> buscarPorId(@LancamentoId lancamentoId);
-                List<@LancamentoFuturo> listarFuturosOrdenadosPorData();
-                List<@LancamentoFuturo> listarComDataAtingida(DateTime agora);
-                void remover(@LancamentoId lancamentoId);
+                Optional<@LancamentoFuturo> buscarPorJogo(UUID jogoId);
+                List<@LancamentoFuturo> listarFuturos();
+                List<@LancamentoFuturo> listarVencidos(LocalDate hoje);
+                void excluir(UUID id);
             }
         }
 
-        Entity AlteracaoCronograma {
-            - @AlteracaoCronogramaId    alteracaoId
-            DateTime                    dataAnterior
-            DateTime                    novaData
-            - @UsuarioId                alteradoPorId
-            DateTime                    alteradoEm
+        ValueObject AlteracaoCronograma {
+            UUID        id
+            LocalDate   dataAnterior
+            LocalDate   novaData
+            UUID        alteradoPorId
+            Instant     alteradoEm
         }
 
         enum StatusLancamento { FUTURO_LANCAMENTO, LANCADO }
-        enum TipoDataLancamento { ESTIMADA, CONFIRMADA }
-        ValueObject LancamentoId            { String id }
-        ValueObject AlteracaoCronogramaId   { String id }
-
-        ValueObject LancamentoComAlerta {
-            - @JogoId   jogoId
-            DateTime    dataPrevista
-            Integer     diasRestantes                             // contagem regressiva
-            Boolean     alertaAtivoDoUsuario
-        }
-
-        // RN 3: apenas Administrador ou Criador da desenvolvedora do jogo.
-        Service GestaoLancamentoService {
-            @LancamentoFuturo cadastrar(@JogoId jogoId, DateTime dataPrevista, @UsuarioId solicitante);
-            @LancamentoFuturo alterarData(@LancamentoId lancamentoId, DateTime novaData, @UsuarioId solicitante);
-            void excluir(@LancamentoId lancamentoId, @UsuarioId solicitante);
-        }
-
-        // RN 1: rotina agendada que muda para LANCADO os jogos cuja data chegou.
-        Service TransicaoLancamentoService {
-            Integer atualizarLancados(DateTime agora);
-        }
-
-        Service ConsultaLancamentosService {
-            List<@LancamentoComAlerta> listarPorData(@UsuarioId usuarioId);
-        }
-
-        DomainEvent DataLancamentoAlteradaEvent {
-            - @JogoId   jogoId
-            DateTime    dataAnterior
-            DateTime    novaData
-        }
-
-        DomainEvent JogoLancadoEvent {
-            - @JogoId   jogoId
-            DateTime    lancadoEm
-        }
+        enum TipoDataLancamento { CONFIRMADA, ESTIMADA }
     }
 
-    Aggregate InteresseLancamento {
+    Aggregate InteresseEmLancamento {
 
         Entity InteresseEmLancamento {
             aggregateRoot
-            - @InteresseLancamentoId    interesseId
-            - @UsuarioId                usuarioId
-            - @JogoId                   jogoId
-            Boolean                     ativo                     // RN 2: marcar e desmarcar a qualquer momento
-            DateTime                    registradoEm
+            UUID        id
+            UUID        usuarioId
+            UUID        jogoId
+            boolean     ativo                   // RN 2: marcar e desmarcar a qualquer momento
+            Instant     registradoEm
 
-            Repository IInteresseLancamentoRepository {
+            Repository InteresseLancamentoRepository {
                 @InteresseEmLancamento salvar(@InteresseEmLancamento interesse);
-                Optional<@InteresseEmLancamento> buscarPorUsuarioEJogo(@UsuarioId usuarioId, @JogoId jogoId);
-                List<@InteresseEmLancamento> listarAtivosPorJogo(@JogoId jogoId);
-                List<@InteresseEmLancamento> listarComNotificacaoPendente(DateTime agora);
+                Optional<@InteresseEmLancamento> buscar(UUID usuarioId, UUID jogoId);
+                List<@InteresseEmLancamento> ativosPorJogo(UUID jogoId);
             }
         }
 
+    }
+
+    Aggregate NotificacaoLancamento {
+
+        // RN 2: alerta agendado 24 h antes da data confirmada, um por interesse
         Entity NotificacaoLancamento {
-            - @NotificacaoLancamentoId  notificacaoId
-            DateTime                    dispararEm                // RN 2: 24h antes da data oficial
-            Boolean                     enviada
-        }
+            aggregateRoot
+            UUID        id
+            UUID        interesseId
+            Instant     dispararEm
+            boolean     enviada
 
-        ValueObject InteresseLancamentoId   { String id }
-        ValueObject NotificacaoLancamentoId { String id }
+            def @NotificacaoLancamento marcarEnviada();
 
-        Service InteresseLancamentoService {
-            @InteresseEmLancamento alternarInteresse(@UsuarioId usuarioId, @JogoId jogoId);
-            Integer reagendarNotificacoes(@JogoId jogoId, DateTime novaData);   // chamado apos DataLancamentoAlteradaEvent
-            Integer dispararNotificacoesPendentes(DateTime agora);
+            Repository AlertaLancamentoRepository {
+                @NotificacaoLancamento salvar(@NotificacaoLancamento alerta);
+                Optional<@NotificacaoLancamento> pendentePorInteresse(UUID interesseId);
+                List<@NotificacaoLancamento> vencidos(Instant agora);
+                void cancelarPendentes(UUID interesseId);
+            }
         }
     }
 }
 
 
 // =============================================================================
-// AVALIACAO E ESTATISTICAS (F-02, F-17)
+// AVALIACAO - pacote avaliacao.reviews (F-02)
 // =============================================================================
 BoundedContext ContextoAvaliacao implements AvaliacaoComunidadeSubdomain {
     type = FEATURE
 
-    // F-02 Gerenciamento completo de reviews e avaliacoes categoriais
+    Application {
+        Service PublicarReview { @Review executar(UUID jogoId, int notaGeral, String texto); }        // RN 1
+        Service GerenciarReview {                                                                      // RN 2 e RN 3
+            @Review editar(UUID reviewId, int notaGeral, String texto);
+            void excluir(UUID reviewId);
+        }
+        Service ConsultarReviews {
+            @ResumoReviewsJogo porJogo(UUID jogoId, int pagina, int tamanho);
+            List<@Review> doUsuarioAtual();
+        }
+    }
+
     Aggregate Review {
 
         Entity Review {
             aggregateRoot
-            - @ReviewId                   reviewId
-            - @UsuarioId                  autorId                 // RN 2: so o autor altera ou exclui
-            - @JogoId                     jogoId                  // RN 1: uma review por usuario e jogo
-            - @NotaAvaliacao              notaGeral
-            String                        texto
-            - List<@NotaPorCategoria>     notasPorCategoria       // RN 3: removidas em cascata
-            DateTime                      criadaEm
-            DateTime                      atualizadaEm
+            UUID                            id
+            UUID                            autorId             // RN 2: so o autor altera ou exclui
+            UUID                            jogoId              // RN 1: uma review por autor e jogo
+            - @NotaAvaliacao                notaGeral
+            String                          texto
+            - List<@NotaPorCategoria>       notasPorCategoria   // RN 3: removidas em cascata
+            Instant                         criadaEm
+            Instant                         atualizadaEm
 
-            Repository IReviewRepository {
+            def @Review editar(@NotaAvaliacao notaGeral, String texto);
+            def void exigirAutor(UUID usuarioId);
+
+            Repository ReviewRepository {
                 @Review salvar(@Review review);
-                Optional<@Review> buscarPorId(@ReviewId reviewId);
-                Optional<@Review> buscarPorAutorEJogo(@UsuarioId autorId, @JogoId jogoId);
-                List<@Review> listarPorJogo(@JogoId jogoId, Integer pagina, Integer tamanho);
-                List<@Review> listarPorAutor(@UsuarioId autorId);
-                Integer contarAtivasPorJogo(@JogoId jogoId);
-                void remover(@ReviewId reviewId);
+                Optional<@Review> buscarPorId(UUID id);
+                Optional<@Review> buscarPorAutorEJogo(UUID autorId, UUID jogoId);
+                List<@Review> listarPorJogo(UUID jogoId, int pagina, int tamanho);
+                List<@Review> listarPorAutor(UUID autorId);
+                void remover(UUID id);                          // RN 3
             }
         }
 
         Entity NotaPorCategoria {
-            - @NotaPorCategoriaId notaId
-            - @CategoriaReview    categoria
-            - @NotaAvaliacao      nota
+            UUID                id
+            - @CategoriaReview  categoria
+            - @NotaAvaliacao    nota
         }
 
-        ValueObject ReviewId              { String id }
-        ValueObject NotaPorCategoriaId    { String id }
-        ValueObject NotaAvaliacao         { Integer valor }       // entre 1 e 5
+        ValueObject NotaAvaliacao {
+            int     valor                       // 1 a 5
+        }
 
         enum CategoriaReview { GRAFICOS, SOM, JOGABILIDADE, DIVERSAO, INOVACAO }
 
         ValueObject MediaCategoria {
-            - @CategoriaReview categoria
-            BigDecimal         media
+            - @CategoriaReview  categoria
+            BigDecimal          media
+            int                 totalNotas
         }
 
         ValueObject ResumoReviewsJogo {
-            - @JogoId                   jogoId
+            UUID                        jogoId
+            int                         totalReviews
             BigDecimal                  mediaGeral
             - List<@MediaCategoria>     mediasPorCategoria
-            - List<@Review>             reviews
         }
 
-        // RN 1: se ja existe review do usuario para o jogo, sinaliza o redirecionamento para edicao.
-        Service PublicacaoReviewService {
-            @Review publicar(@UsuarioId autorId, @JogoId jogoId, @NotaAvaliacao notaGeral, List<@NotaPorCategoria> notas, String texto);
+        // Eventos consumidos pelo Observer da timeline (F-16). No codigo ficam em dominio.journal.eventos.
+        DomainEvent ReviewPublicada {
+            UUID        autorId
+            UUID        jogoId
+            String      reviewId
+            Instant     publicadaEm
         }
 
-        // RN 2: valida no backend que o usuario autenticado e o autor. RN 3: cascata das notas.
-        Service GestaoReviewService {
-            @Review editar(@ReviewId reviewId, @UsuarioId solicitante, @NotaAvaliacao novaNotaGeral, List<@NotaPorCategoria> novasNotas, String novoTexto);
-            void excluir(@ReviewId reviewId, @UsuarioId solicitante);
-        }
-
-        Service ConsultaReviewsService {
-            @ResumoReviewsJogo consultarPorJogo(@JogoId jogoId, Integer pagina, Integer tamanho);
-            List<@Review> consultarDoUsuario(@UsuarioId usuarioId);
-        }
-
-        DomainEvent ReviewPublicadaEvent {
-            - @ReviewId  reviewId
-            - @UsuarioId autorId
-            - @JogoId    jogoId
-            DateTime     publicadaEm
-        }
-
-        DomainEvent ReviewEditadaEvent {
-            - @ReviewId  reviewId
-            - @JogoId    jogoId
-            DateTime     editadaEm
-        }
-
-        DomainEvent ReviewExcluidaEvent {
-            - @ReviewId  reviewId
-            - @UsuarioId autorId
-            - @JogoId    jogoId
-            DateTime     excluidaEm
+        DomainEvent ReviewExcluida {
+            String      reviewId
         }
     }
 }
 
 
+// =============================================================================
+// ESTATISTICAS - pacote avaliacao.estatisticas (F-17)
+// =============================================================================
 BoundedContext ContextoEstatisticas implements AvaliacaoComunidadeSubdomain {
     type = FEATURE
 
-    // F-17 Engine de agregacao de estatisticas e metricas da comunidade
+    Application {
+        // Padrao Observer: recalcula a ficha quando reviews, conclusoes, wishlists ou anuncios vendidos mudam (RN 1)
+        Service ObservadorEstatisticaJogo {
+            void aoAlterarMetricas(UUID jogoId);
+            void aoAlterarStatusDoAnuncio(UUID jogoId);
+        }
+        Service RecalcularEstatisticas { @EstatisticaJogo executar(UUID jogoId); }
+        Service ConsultarEstatisticas { @EstatisticaJogo consultarFicha(UUID jogoId); }      // RN 3
+        Service ConsultarEstatisticasDaComunidade { List<@EstatisticaJogo> executar(String visibilidade); }
+    }
+
     Aggregate EstatisticaJogo {
 
         Entity EstatisticaJogo {
             aggregateRoot
-            - @EstatisticaJogoId    estatisticaId
-            - @JogoId               jogoId
-            BigDecimal              mediaGeral                    // RN 2: duas casas decimais
-            - @MediasCategoria      mediasPorCategoria
-            Integer                 totalReviewsAtivas
-            Integer                 totalConclusoes
-            Integer                 totalEmWishlists
-            Integer                 totalNegociacoesMarketplace
-            Boolean                 elegivelExibicaoPublica       // RN 3: true com 3 ou mais reviews ativas
-            DateTime                atualizadaEm
+            UUID                    jogoId
+            BigDecimal              mediaGeral              // RN 2: duas casas decimais
+            - @MediasCategoria      mediasPorCategoria      // RN 2
+            int                     totalReviewsAtivas      // RN 3: exibida com 3 ou mais
+            int                     totalConclusoes
+            int                     totalEmWishlists
+            int                     totalNegociacoes
+            Instant                 atualizadaEm
 
-            Repository IEstatisticaJogoRepository {
+            def boolean elegivelParaExibicao();
+
+            Repository EstatisticaJogoRepository {
                 @EstatisticaJogo salvar(@EstatisticaJogo estatistica);
-                Optional<@EstatisticaJogo> buscarPorJogo(@JogoId jogoId);
+                Optional<@EstatisticaJogo> buscarPorJogo(UUID jogoId);
+                List<@EstatisticaJogo> listarTodas();
             }
         }
 
-        ValueObject EstatisticaJogoId { String id }
-
         ValueObject MediasCategoria {
-            BigDecimal mediaGraficos
-            BigDecimal mediaSom
-            BigDecimal mediaJogabilidade
-            BigDecimal mediaDiversao
-            BigDecimal mediaInovacao
+            BigDecimal  graficos
+            BigDecimal  som
+            BigDecimal  jogabilidade
+            BigDecimal  diversao
+            BigDecimal  inovacao
         }
 
-        // RN 1: recalculo completo do jogo.
-        Service RecalculoEstatisticaService {
-            @EstatisticaJogo recalcular(@JogoId jogoId);
+        ValueObject NotasAgregadas {
+            BigDecimal  soma
+            int         quantidade
         }
 
-        // Padrao Observer (GoF): observador inscrito nos eventos de review, conclusao, wishlist e pedido.
-        Service ObservadorEstatisticaJogo {
-            void aoReceberEventoDeReview(@JogoId jogoId);
-            void aoReceberEventoDeConclusao(@JogoId jogoId);
-            void aoReceberEventoDeWishlist(@JogoId jogoId);
-            void aoReceberEventoDeMarketplace(@JogoId jogoId);
-        }
+        // Portas de leitura dos dados de origem (implementadas na infraestrutura)
+        Service FonteDeReviews { @NotasAgregadas notasDoJogo(UUID jogoId); }
+        Service FonteDeConclusoes { int contarConclusoes(UUID jogoId); }
+        Service FonteDeWishlists { int contarPresencaEmWishlists(UUID jogoId); }
 
-        Service ConsultaEstatisticaService {
-            @EstatisticaJogo consultarFicha(@JogoId jogoId);
-        }
-
-        // Portas ACL para os contextos que fornecem os dados agregados.
-        Service IFonteMetricasComunidade {
-            @MediasCategoria calcularMediasCategoria(@JogoId jogoId);
-            BigDecimal calcularMediaGeral(@JogoId jogoId);
-            Integer contarReviewsAtivas(@JogoId jogoId);
-            Integer contarConclusoes(@JogoId jogoId);
-            Integer contarPresencaEmWishlists(@JogoId jogoId);
-            Integer contarNegociacoesConcluidas(@JogoId jogoId);
+        // Linguagem publicada da F-17: as reviews, as conclusoes e a wishlist publicam este evento
+        DomainEvent MetricasDoJogoAlteradas {
+            UUID    jogoId
         }
     }
 }
 
 
 // =============================================================================
-// BIBLIOTECA PESSOAL (F-04, F-06, F-07, F-08, F-11)
+// LISTAS PERSONALIZADAS - pacote biblioteca.listas (F-04)
 // =============================================================================
 BoundedContext ContextoListasPersonalizadas implements BibliotecaPessoalSubdomain {
     type = FEATURE
 
-    // F-04 Gerenciamento completo de listas personalizadas e seus itens
+    Application {
+        Service GerenciarListas {
+            @ListaPersonalizada criar(String titulo, String descricao);            // RN 1
+            @ListaPersonalizada editar(UUID listaId, String titulo, String descricao);
+            void excluir(UUID listaId);
+        }
+        Service GerenciarItensDaLista {
+            @ListaPersonalizada adicionar(UUID listaId, UUID jogoId, String notaExplicativa);   // RN 2 e RN 3
+            @ListaPersonalizada editarNota(UUID listaId, UUID jogoId, String notaExplicativa);
+            @ListaPersonalizada remover(UUID listaId, UUID jogoId);
+        }
+        Service ConsultarListas {
+            List<@ListaPersonalizada> minhas();
+            List<@ListaPersonalizada> doUsuario(UUID usuarioId);
+        }
+    }
+
     Aggregate ListaPersonalizada {
 
         Entity ListaPersonalizada {
             aggregateRoot
-            - @ListaId              listaId
-            - @UsuarioId            donoId
-            String                  titulo                        // RN 1: unico por usuario, ignorando maiusculas
+            UUID                    id
+            UUID                    donoId
+            String                  titulo              // RN 1: unico por dono, sem diferenciar maiusculas
             String                  descricao
-            - List<@ItemDaLista>    itens                         // RN 2: sem jogo repetido; RN 3: maximo 100
-            DateTime                criadaEm
-            DateTime                atualizadaEm
+            - List<@ItemDaLista>    itens               // RN 2: sem jogo repetido; RN 3: ate 100 (LIMITE_DE_JOGOS)
+            Instant                 criadaEm
+            Instant                 atualizadaEm
 
-            Repository IListaRepository {
+            def @ListaPersonalizada adicionarJogo(UUID jogoId, String notaExplicativa);
+            def @ListaPersonalizada removerJogo(UUID jogoId);
+            def @ListaPersonalizada editarNotaExplicativa(UUID jogoId, String notaExplicativa);
+
+            Repository ListaRepository {
                 @ListaPersonalizada salvar(@ListaPersonalizada lista);
-                Optional<@ListaPersonalizada> buscarPorId(@ListaId listaId);
-                List<@ListaPersonalizada> listarPorDono(@UsuarioId donoId);
-                Boolean existePorDonoETituloIgnorandoCaixa(@UsuarioId donoId, String titulo);
-                Boolean existeItemComJogo(@JogoId jogoId);            // usado pela exclusao logica do catalogo (F-01 RN 3)
-                void remover(@ListaId listaId);
+                Optional<@ListaPersonalizada> buscarPorId(UUID id);
+                List<@ListaPersonalizada> listarPorDono(UUID donoId);
+                boolean existePorDonoETituloIgnorandoCaixa(UUID donoId, String titulo);
+                void remover(UUID id);
             }
         }
 
-        Entity ItemDaLista {
-            - @ItemDaListaId itemId
-            - @JogoId        jogoId
-            String           notaExplicativa
-            DateTime         incluidoEm
-        }
-
-        ValueObject ListaId       { String id }
-        ValueObject ItemDaListaId { String id }
-
-        ValueObject ResumoLista {
-            - @ListaId              listaId
-            String                  titulo
-            Integer                 totalJogos
-            - List<@ItemDaLista>    itens
-        }
-
-        Service GestaoListaService {
-            @ListaPersonalizada criar(@UsuarioId donoId, String titulo, String descricao);
-            @ListaPersonalizada editar(@ListaId listaId, @UsuarioId solicitante, String novoTitulo, String novaDescricao);
-            void excluir(@ListaId listaId, @UsuarioId solicitante);
-        }
-
-        Service ItensListaService {
-            @ListaPersonalizada adicionarJogo(@ListaId listaId, @UsuarioId solicitante, @JogoId jogoId, String notaExplicativa);
-            @ListaPersonalizada editarNotaExplicativa(@ListaId listaId, @UsuarioId solicitante, @JogoId jogoId, String nota);
-            void removerJogo(@ListaId listaId, @UsuarioId solicitante, @JogoId jogoId);
-        }
-
-        Service ConsultaListasService {
-            List<@ResumoLista> consultarPorUsuario(@UsuarioId donoId);
+        ValueObject ItemDaLista {
+            UUID        id
+            UUID        jogoId
+            String      notaExplicativa
+            Instant     incluidoEm
         }
     }
 }
 
 
+// =============================================================================
+// WISHLIST - pacote wishlist (F-06)
+// =============================================================================
 BoundedContext ContextoWishlist implements BibliotecaPessoalSubdomain {
     type = FEATURE
 
-    // F-06 Gerenciamento da wishlist
+    Application {
+        Service AdicionarNaWishlist { @Wishlist executar(UUID jogoId, @PrioridadeWishlist prioridade); }    // RN 1, 2 e 3
+        Service AlterarPrioridadeNaWishlist { @Wishlist executar(UUID jogoId, @PrioridadeWishlist prioridade); }
+        Service RemoverDaWishlist { void executar(UUID jogoId); }
+        Service ConsultarWishlist { List<@ItemWishlist> executar(UUID usuarioId); }
+    }
+
     Aggregate Wishlist {
 
         Entity Wishlist {
             aggregateRoot
-            - @WishlistId           wishlistId
-            - @UsuarioId            donoId                        // RN 1: exatamente uma por usuario
-            - List<@ItemWishlist>   itens                         // RN 2: sem jogo duplicado
-            DateTime                criadaEm
+            UUID                    donoId              // RN 1: uma por usuario, criada na primeira adicao
+            Instant                 criadaEm
+            - List<@ItemWishlist>   itens               // RN 2: sem jogo repetido
 
-            Repository IWishlistRepository {
+            def @Wishlist adicionar(UUID jogoId, @PrioridadeWishlist prioridade);   // RN 3: MEDIA por padrao
+            def @Wishlist remover(UUID jogoId);
+            def @Wishlist alterarPrioridade(UUID jogoId, @PrioridadeWishlist nova);
+            def List<@ItemWishlist> itensOrdenados();
+
+            Repository WishlistRepository {
+                Optional<@Wishlist> buscarPorDono(UUID donoId);
                 @Wishlist salvar(@Wishlist wishlist);
-                Optional<@Wishlist> buscarPorDono(@UsuarioId donoId);
-                Integer contarWishlistsComJogo(@JogoId jogoId);
+                int contarWishlistsComJogo(UUID jogoId);
             }
         }
 
-        Entity ItemWishlist {
-            - @ItemWishlistId       itemId
-            - @JogoId               jogoId
-            - @PrioridadeWishlist   prioridade                    // RN 3: MEDIA por padrao
-            DateTime                adicionadoEm
+        ValueObject ItemWishlist {
+            UUID                    jogoId
+            - @PrioridadeWishlist   prioridade
+            Instant                 adicionadoEm
         }
 
         enum PrioridadeWishlist { ALTA, MEDIA, BAIXA }
-        ValueObject WishlistId     { String id }
-        ValueObject ItemWishlistId { String id }
-
-        // RN 1: cria a wishlist automaticamente na primeira adicao.
-        Service GestaoWishlistService {
-            @Wishlist adicionarJogo(@UsuarioId usuarioId, @JogoId jogoId, @PrioridadeWishlist prioridade);
-            @Wishlist alterarPrioridade(@UsuarioId usuarioId, @JogoId jogoId, @PrioridadeWishlist prioridade);
-            void removerJogo(@UsuarioId usuarioId, @JogoId jogoId);
-        }
-
-        Service ConsultaWishlistService {
-            List<@ItemWishlist> consultarPorPrioridade(@UsuarioId donoId);
-        }
-
-        DomainEvent JogoAdicionadoAWishlistEvent {
-            - @UsuarioId usuarioId
-            - @JogoId    jogoId
-            DateTime     adicionadoEm
-        }
-
-        DomainEvent JogoRemovidoDaWishlistEvent {
-            - @UsuarioId usuarioId
-            - @JogoId    jogoId
-        }
     }
 }
 
 
+// =============================================================================
+// PERFIL DO JOGADOR - pacotes biblioteca (F-07), biblioteca.acervo (biblioteca) e biblioteca.perfil (F-08)
+// =============================================================================
 BoundedContext ContextoPerfilJogador implements BibliotecaPessoalSubdomain {
     type = FEATURE
 
-    // F-07 Marcacao de "Currently Playing"
-    Aggregate CurrentlyPlaying {
+    Application {
+        // F-07
+        Service MarcarJogandoAgora { @JogandoAgora executar(UUID jogoId, UUID substituirJogoId); }   // RN 1, 2 e 3
+        Service AlterarProgressoJogatina { @JogandoAgora executar(UUID jogoId, @ProgressoJogatina progresso); }
+        Service RemoverJogandoAgora { void executar(UUID jogoId); }
+        Service ListarJogandoAgora { List<@JogandoAgora> executarPara(UUID usuarioId); }
+        // Biblioteca
+        Service GerenciarBiblioteca {
+            @ItemBiblioteca adicionar(UUID jogoId);
+            void remover(UUID jogoId);                  // F-08 RN 4: sai tambem dos favoritos
+        }
+        Service GarantirNaBiblioteca { void executar(UUID usuarioId, UUID jogoId); }
+        Service ResumirBiblioteca { int executar(UUID usuarioId); }
+        // F-08
+        Service GerenciarFavoritos {
+            @PerfilFavoritos adicionar(UUID jogoId, int slot);        // RN 1, 2 e 4
+            @PerfilFavoritos mover(UUID jogoId, int slot);
+            @PerfilFavoritos substituir(int slot, UUID jogoId);
+            @PerfilFavoritos remover(UUID jogoId);
+        }
+        Service ConsultarPerfilPublico { @PerfilFavoritos consultar(UUID usuarioId); }
+    }
 
-        Entity PainelCurrentlyPlaying {
+    // F-07 Currently Playing
+    Aggregate JogandoAgora {
+
+        Entity JogandoAgora {
             aggregateRoot
-            - @PainelCurrentlyPlayingId     painelId
-            - @UsuarioId                    usuarioId
-            - List<@JogoEmAndamento>        jogos                 // RN 1: no maximo 5 simultaneos
+            UUID                    id
+            UUID                    usuarioId
+            UUID                    jogoId
+            - @ProgressoJogatina    progresso
+            Instant                 iniciadoEm      // RN 3: data e hora em que foi marcado
+            boolean                 ativo           // RN 1: no maximo 5 ativos (LIMITE)
 
-            Repository IPainelCurrentlyPlayingRepository {
-                @PainelCurrentlyPlaying salvar(@PainelCurrentlyPlaying painel);
-                Optional<@PainelCurrentlyPlaying> buscarPorUsuario(@UsuarioId usuarioId);
+            def @JogandoAgora comProgresso(@ProgressoJogatina progresso);
+            def @JogandoAgora encerrar();
+
+            Repository JogandoAgoraRepository {
+                @JogandoAgora salvar(@JogandoAgora jogandoAgora);
+                List<@JogandoAgora> buscarAtivos(UUID usuarioId);
+                Optional<@JogandoAgora> buscarAtivo(UUID usuarioId, UUID jogoId);
+                int contarAtivos(UUID usuarioId);
             }
         }
 
-        Entity JogoEmAndamento {
-            - @JogoEmAndamentoId    itemId
-            - @JogoId               jogoId
-            - @ProgressoJogo        progresso
-            DateTime                iniciadoEm                    // RN 3: data e hora do registro
-        }
-
-        enum ProgressoJogo { NO_INICIO, NA_METADE, PERTO_DO_FIM }
-        ValueObject PainelCurrentlyPlayingId { String id }
-        ValueObject JogoEmAndamentoId        { String id }
-
-        // RN 2: ao tentar o 6o jogo, exige remocao ou substituicao antes de gravar.
-        Service CurrentlyPlayingService {
-            @PainelCurrentlyPlaying marcar(@UsuarioId usuarioId, @JogoId jogoId);
-            @PainelCurrentlyPlaying substituir(@UsuarioId usuarioId, @JogoId jogoRemovido, @JogoId jogoNovo);
-            void atualizarProgresso(@UsuarioId usuarioId, @JogoId jogoId, @ProgressoJogo novoProgresso);
-            void removerDoDestaque(@UsuarioId usuarioId, @JogoId jogoId);
-            List<@JogoEmAndamento> consultarPorUsuario(@UsuarioId usuarioId);
-        }
+        enum ProgressoJogatina { NO_INICIO, NA_METADE, PERTO_DO_FIM }
     }
 
-    // Biblioteca: jogos do catalogo que o jogador declara ter (base da RN 4 da F-08 e da RN 4 da F-15)
-    Aggregate Biblioteca {
+    // Biblioteca do jogador: base dos favoritos (F-08 RN 4) e do journal manual (F-15 RN 4)
+    Aggregate ItemBiblioteca {
 
         Entity ItemBiblioteca {
             aggregateRoot
-            - @ItemBibliotecaId     itemId
-            - @UsuarioId            usuarioId
-            - @JogoId               jogoId                        // um jogo aparece uma unica vez por usuario
-            DateTime                adicionadoEm
+            UUID        id
+            UUID        usuarioId
+            UUID        jogoId
+            Instant     adicionadoEm
 
-            Repository IBibliotecaRepository {
+            Repository BibliotecaRepository {
                 @ItemBiblioteca salvar(@ItemBiblioteca item);
-                Boolean existe(@UsuarioId usuarioId, @JogoId jogoId);
-                void remover(@UsuarioId usuarioId, @JogoId jogoId);
-                List<@ItemBiblioteca> listarPorUsuario(@UsuarioId usuarioId);
+                boolean existe(UUID usuarioId, UUID jogoId);
+                void remover(UUID usuarioId, UUID jogoId);
+                List<@ItemBiblioteca> listarPorUsuario(UUID usuarioId);
             }
         }
 
-        ValueObject ItemBibliotecaId { String id }
-
-        // "Jogar agora" (F-07) e "zerado" (F-11) garantem o jogo na biblioteca.
-        Service BibliotecaService {
-            @ItemBiblioteca adicionar(@UsuarioId usuarioId, @JogoId jogoId);
-            void garantirNaBiblioteca(@UsuarioId usuarioId, @JogoId jogoId);
-            void remover(@UsuarioId usuarioId, @JogoId jogoId);    // tambem retira dos favoritos
-            List<@ItemBiblioteca> listar(@UsuarioId usuarioId);
-        }
+        // ACL: le titulo e capa no catalogo
+        Service CatalogoDeJogos { String buscarResumo(UUID jogoId); }
     }
 
-    // F-08 Gerenciamento de jogos favoritos e personalizacao do perfil publico
-    Aggregate PerfilPublico {
+    // F-08 Favoritos (a bio e a capa ficam no Usuario do ContextoIdentidadeUsuario)
+    Aggregate PerfilFavoritos {
 
-        Entity PerfilPublico {
+        Entity PerfilFavoritos {
             aggregateRoot
-            - @PerfilPublicoId      perfilId
-            - @UsuarioId            usuarioId
-            String                  biografia                     // RN 3: ate 500 caracteres
-            - @UrlImagemCapa        capa                          // RN 3: .png, .jpg ou .webp
-            - List<@JogoFavorito>   favoritos                     // RN 1: no maximo 4; RN 4: so jogos da biblioteca
-            DateTime                atualizadoEm
+            UUID            donoId
+            List<UUID>      jogos           // posicao na lista = slot de 1 a 4 (RN 1); sem repeticao (RN 2)
 
-            Repository IPerfilPublicoRepository {
-                @PerfilPublico salvar(@PerfilPublico perfil);
-                Optional<@PerfilPublico> buscarPorUsuario(@UsuarioId usuarioId);
+            def @PerfilFavoritos adicionar(UUID jogoId, int slot);
+            def @PerfilFavoritos mover(UUID jogoId, int slot);
+            def @PerfilFavoritos substituir(int slot, UUID jogoId);
+            def @PerfilFavoritos remover(UUID jogoId);
+
+            Repository PerfilFavoritosRepository {
+                @PerfilFavoritos buscar(UUID donoId);
+                @PerfilFavoritos salvar(@PerfilFavoritos perfil);
             }
-        }
-
-        Entity JogoFavorito {
-            - @JogoFavoritoId   favoritoId
-            - @JogoId           jogoId                            // RN 2: um jogo ocupa um unico slot
-            Integer             slot                              // RN 1: posicao de 1 a 4
-        }
-
-        ValueObject PerfilPublicoId { String id }
-        ValueObject JogoFavoritoId  { String id }
-        ValueObject UrlImagemCapa   { String endereco }                // valida formato e extensao na criacao
-
-        // RN 1: ao adicionar ou mover, grava a posicao exata e reordena os demais.
-        Service FavoritosService {
-            @PerfilPublico adicionarFavorito(@UsuarioId usuarioId, @JogoId jogoId, Integer slot);
-            @PerfilPublico moverFavorito(@UsuarioId usuarioId, @JogoId jogoId, Integer novoSlot);
-            @PerfilPublico substituirFavorito(@UsuarioId usuarioId, Integer slot, @JogoId novoJogoId);
-            @PerfilPublico removerFavorito(@UsuarioId usuarioId, @JogoId jogoId);
-        }
-
-        Service PersonalizacaoPerfilService {
-            @PerfilPublico editarBiografia(@UsuarioId usuarioId, String biografia);
-            @PerfilPublico definirCapa(@UsuarioId usuarioId, @UrlImagemCapa capa);
-            @PerfilPublico consultarPerfil(@UsuarioId usuarioId);
-        }
-    }
-}
-
-
-BoundedContext ContextoConclusoes implements BibliotecaPessoalSubdomain {
-    type = FEATURE
-
-    // F-11 Gerenciamento de registros de "zerado" e contagem de conclusoes
-    Aggregate HistoricoConclusoes {
-
-        Entity HistoricoConclusoes {
-            aggregateRoot
-            - @HistoricoConclusoesId        historicoId
-            - @UsuarioId                    usuarioId             // RN 2: so o dono altera ou exclui
-            - @JogoId                       jogoId
-            Integer                         totalConclusoes       // incrementa ao registrar e decrementa ao excluir
-            - List<@RegistroDeConclusao>    registros
-
-            Repository IHistoricoConclusoesRepository {
-                @HistoricoConclusoes salvar(@HistoricoConclusoes historico);
-                Optional<@HistoricoConclusoes> buscarPorUsuarioEJogo(@UsuarioId usuarioId, @JogoId jogoId);
-                Optional<@HistoricoConclusoes> buscarPorRegistro(@RegistroConclusaoId registroId);
-                Integer contarConclusoesDoJogo(@JogoId jogoId);
-            }
-        }
-
-        Entity RegistroDeConclusao {
-            - @RegistroConclusaoId  registroId
-            DateTime                dataConclusao                 // RN 1: obrigatoria e nunca futura
-            - @PlataformaId         plataformaId
-            BigDecimal              horasJogadas                  // RN 3: opcional; se informada, positiva
-            Boolean                 concluido                     // flag de conclusao principal
-            Boolean                 platina                       // RN 3: exige concluido = true
-            DateTime                registradoEm
-        }
-
-        ValueObject HistoricoConclusoesId  { String id }
-        ValueObject RegistroConclusaoId    { String id }
-
-        Service GestaoConclusaoService {
-            @RegistroDeConclusao registrar(@UsuarioId usuarioId, @JogoId jogoId, DateTime dataConclusao, @PlataformaId plataformaId, BigDecimal horasJogadas, Boolean platina);
-            @RegistroDeConclusao editar(@RegistroConclusaoId registroId, @UsuarioId solicitante, DateTime dataConclusao, @PlataformaId plataformaId, BigDecimal horasJogadas, Boolean platina);
-            void excluir(@RegistroConclusaoId registroId, @UsuarioId solicitante);
-        }
-
-        Service ConsultaConclusaoService {
-            List<@RegistroDeConclusao> consultarHistoricoMaisRecentePrimeiro(@UsuarioId usuarioId, @JogoId jogoId);
-        }
-
-        DomainEvent JogoZeradoEvent {
-            - @UsuarioId            usuarioId
-            - @JogoId               jogoId
-            - @RegistroConclusaoId  registroId
-            DateTime                dataConclusao
-        }
-
-        DomainEvent ConclusaoExcluidaEvent {
-            - @UsuarioId            usuarioId
-            - @JogoId               jogoId
-            - @RegistroConclusaoId  registroId
         }
     }
 }
 
 
 // =============================================================================
-// DESCOBERTA (F-10)
+// CONCLUSOES - pacote biblioteca.conclusoes (F-11)
+// =============================================================================
+BoundedContext ContextoConclusoes implements BibliotecaPessoalSubdomain {
+    type = FEATURE
+
+    Application {
+        Service GerenciarConclusoes {
+            @RegistroDeConclusao registrar(UUID jogoId, LocalDate dataConclusao, String plataforma, BigDecimal horasJogadas, boolean concluido, boolean platina);
+            @RegistroDeConclusao editar(UUID registroId, LocalDate dataConclusao, String plataforma, BigDecimal horasJogadas, boolean concluido, boolean platina);
+            void excluir(UUID registroId);                                      // RN 2: decrementa o contador
+            List<@RegistroDeConclusao> meuHistorico(UUID jogoId);               // consulta: mais recente primeiro
+            List<@ResumoJogoZerado> meusJogosZerados();
+        }
+    }
+
+    Aggregate RegistroDeConclusao {
+
+        Entity RegistroDeConclusao {
+            aggregateRoot
+            UUID        id
+            UUID        jogadorId           // RN 2: so o dono edita ou exclui
+            UUID        jogoId
+            LocalDate   dataConclusao       // RN 1: obrigatoria e nao futura
+            String      plataforma
+            BigDecimal  horasJogadas        // RN 3: opcional; se informada, positiva
+            boolean     concluido
+            boolean     platina             // RN 3: exige concluido
+            Instant     registradoEm
+
+            def @RegistroDeConclusao editar(LocalDate dataConclusao, String plataforma, BigDecimal horasJogadas, boolean concluido, boolean platina);
+
+            Repository RegistroDeConclusaoRepository {
+                @RegistroDeConclusao inserir(@RegistroDeConclusao registro);
+                Optional<@RegistroDeConclusao> buscarParaAlterar(UUID id);
+                @RegistroDeConclusao atualizar(@RegistroDeConclusao registro);
+                void excluir(UUID id);
+                List<@RegistroDeConclusao> historico(UUID jogadorId, UUID jogoId);
+                List<@ResumoJogoZerado> jogosZerados(UUID jogadorId);
+                int contarPorJogo(UUID jogoId);
+            }
+        }
+
+        // Contador de conclusoes por jogo (RN 2)
+        ValueObject ResumoJogoZerado {
+            UUID        jogoId
+            String      titulo
+            long        totalConclusoes
+            LocalDate   ultimaConclusao
+        }
+
+        // Eventos consumidos pela timeline (F-16). No codigo ficam em dominio.journal.eventos.
+        DomainEvent JogoZerado {
+            UUID        jogadorId
+            UUID        jogoId
+            String      registroId
+            Instant     zeradoEm
+        }
+
+        DomainEvent ConclusaoExcluida {
+            String      registroId
+        }
+    }
+}
+
+
+// =============================================================================
+// SIMILARIDADE - pacotes descoberta.similaridade (F-10) e descoberta (busca global)
 // =============================================================================
 BoundedContext ContextoSimilaridade implements DescobertaJogosSubdomain {
     type = FEATURE
 
-    // F-10 Engine de sugestao de similares e central de feedback de relevancia
+    Application {
+        Service ConsultarSimilares { List<@SimilaridadeJogo> consultar(UUID jogoId, BigDecimal notaMinima); }
+        Service RecalcularSimilaridades { void recalcular(UUID jogoId); }                     // RN 1
+        Service GerenciarFeedback {                                                             // RN 2
+            @FeedbackDeSugestao registrar(UUID similaridadeId, @TipoFeedback tipo);
+            @FeedbackDeSugestao editar(UUID similaridadeId, @TipoFeedback tipo);
+            void remover(UUID similaridadeId);
+        }
+        Service AjustarSimilaridadeManual {                                                     // RN 3
+            @SimilaridadeJogo criarManual(UUID jogoAId, UUID jogoBId, BigDecimal grau);
+            void removerConexao(UUID similaridadeId);
+        }
+        Service BuscarNoGameTracker { String executar(String termo); }                        // busca global
+    }
+
     Aggregate SimilaridadeJogo {
 
         Entity SimilaridadeJogo {
             aggregateRoot
-            - @SimilaridadeId       similaridadeId
-            - @JogoId               jogoAId                       // RN 1: jogoAId diferente de jogoBId
-            - @JogoId               jogoBId                       // RN 1: par bidirecional (A,B) = (B,A)
-            BigDecimal              grauRelevancia
-            - @OrigemSimilaridade   origem                        // RN 3: MANUAL sobrepoe AUTOMATICA
-            Integer                 totalFeedbacksNegativos
-            Boolean                 rebaixada                     // RN 2: mais de 15 negativos
-            DateTime                calculadaEm
+            UUID                        id
+            UUID                        jogoAId             // RN 1: jogoAId diferente de jogoBId; par normalizado
+            UUID                        jogoBId             //       (A,B) = (B,A): relacao bidirecional
+            BigDecimal                  grauBase
+            - @OrigemSimilaridade       origem              // RN 3: MANUAL prevalece sobre AUTOMATICA
+            - @StatusSimilaridade       status
+            int                         totalFeedbacksUteis
+            int                         totalFeedbacksNegativos     // RN 2: mais de 15 rebaixa (LIMITE_DE_NEGATIVOS)
+            Instant                     calculadaEm
+            Instant                     atualizadaEm
 
-            Repository ISimilaridadeRepository {
+            def BigDecimal grauRelevancia();
+            def boolean rebaixada();
+            def @SimilaridadeJogo recalcular(BigDecimal grau);
+            def @SimilaridadeJogo comFeedbacks(int uteis, int negativos);
+
+            Repository SimilaridadeRepository {
                 @SimilaridadeJogo salvar(@SimilaridadeJogo similaridade);
-                Optional<@SimilaridadeJogo> buscarPar(@JogoId jogoAId, @JogoId jogoBId);
-                List<@SimilaridadeJogo> listarPorJogoOrdenadoPorGrau(@JogoId jogoId, Integer limite);
-                void remover(@SimilaridadeId similaridadeId);
+                Optional<@SimilaridadeJogo> buscarPorId(UUID id);
+                Optional<@SimilaridadeJogo> buscarPar(UUID jogoAId, UUID jogoBId);
+                List<@SimilaridadeJogo> listarDoJogo(UUID jogoId);
             }
         }
 
         enum OrigemSimilaridade { AUTOMATICA, MANUAL }
-        ValueObject SimilaridadeId { String id }
+        enum StatusSimilaridade { ATIVA, REMOVIDA }
 
         ValueObject PerfilJogo {
-            - @JogoId           jogoId
-            List<String>        generos
-            List<String>        tags
-            - @DesenvolvedoraId desenvolvedoraId
+            UUID            jogoId
+            Set<String>     generos
+            Set<String>     tags
+            UUID            desenvolvedoraId
         }
 
-        // Padrao Strategy (GoF): cada criterio e uma estrategia intercambiavel.
-        // Implementacoes: SimilaridadePorGeneroStrategy, SimilaridadePorTagStrategy e
-        // SimilaridadePorEstudioStrategy; CalculoSimilaridadeService combina os graus com pesos.
-        Service ISimilaridadeStrategy {
-            BigDecimal calcular(@PerfilJogo jogoA, @PerfilJogo jogoB);
-        }
+        // Padrao Strategy: um criterio por implementacao (SimilaridadePorGeneroStrategy,
+        // SimilaridadePorTagStrategy, SimilaridadePorEstudioStrategy), combinadas pelo CalculoSimilaridade
+        Service SimilaridadeStrategy { BigDecimal calcular(@PerfilJogo jogoA, @PerfilJogo jogoB); }
+        Service CalculoSimilaridade { BigDecimal calcular(@PerfilJogo jogoA, @PerfilJogo jogoB); }
 
-        Service CalculoSimilaridadeService {
-            List<@SimilaridadeJogo> recalcularParaJogo(@JogoId jogoId);
-        }
-
-        // RN 3: override manual por administrador.
-        Service OverrideSimilaridadeService {
-            @SimilaridadeJogo criarManual(@JogoId jogoAId, @JogoId jogoBId, BigDecimal grau, @UsuarioId administrador);
-            void removerConexao(@SimilaridadeId similaridadeId, @UsuarioId administrador);
-        }
-
-        Service ConsultaSimilaresService {
-            List<@SimilaridadeJogo> consultarSimilares(@JogoId jogoId, BigDecimal notaMinimaComunidade, Integer limite);
-        }
-
-        // Porta ACL para o ContextoCatalogoJogos.
-        Service IPerfilJogoGateway {
-            @PerfilJogo obterPerfil(@JogoId jogoId);
-            List<@PerfilJogo> listarCandidatos(@JogoId jogoId);
+        // ACL sobre o catalogo
+        Service PerfilJogoGateway {
+            @PerfilJogo obterPerfil(UUID jogoId);
+            List<@PerfilJogo> listarCandidatos(UUID jogoId);
         }
     }
 
-    Aggregate FeedbackSugestao {
+    Aggregate FeedbackDeSugestao {
 
         Entity FeedbackDeSugestao {
             aggregateRoot
-            - @FeedbackSugestaoId   feedbackId
-            - @UsuarioId            usuarioId                     // RN 2: um feedback por usuario e par
-            - @SimilaridadeId       similaridadeId
-            - @TipoFeedback         tipo
-            DateTime                registradoEm
-            DateTime                atualizadoEm
+            UUID                id
+            UUID                usuarioId           // RN 2: um por usuario e par de jogos
+            UUID                similaridadeId
+            - @TipoFeedback     tipo
+            Instant             registradoEm
+            Instant             atualizadoEm
 
-            Repository IFeedbackSugestaoRepository {
+            Repository FeedbackSugestaoRepository {
                 @FeedbackDeSugestao salvar(@FeedbackDeSugestao feedback);
-                Boolean existePorUsuarioESimilaridade(@UsuarioId usuarioId, @SimilaridadeId similaridadeId);
-                Integer contarNegativos(@SimilaridadeId similaridadeId);
-                void remover(@FeedbackSugestaoId feedbackId);
+                Optional<@FeedbackDeSugestao> buscarPorUsuarioESimilaridade(UUID usuarioId, UUID similaridadeId);
+                int contar(UUID similaridadeId, @TipoFeedback tipo);
+                void remover(UUID id);
             }
         }
 
         enum TipoFeedback { UTIL, NAO_RELEVANTE }
-        ValueObject FeedbackSugestaoId { String id }
-
-        Service FeedbackSugestaoService {
-            @FeedbackDeSugestao registrar(@UsuarioId usuarioId, @SimilaridadeId similaridadeId, @TipoFeedback tipo);
-            @FeedbackDeSugestao editar(@FeedbackSugestaoId feedbackId, @UsuarioId solicitante, @TipoFeedback novoTipo);
-            void remover(@FeedbackSugestaoId feedbackId, @UsuarioId solicitante);
-        }
     }
 }
 
 
 // =============================================================================
-// JOURNAL (F-15, F-16)
+// DIARIO DE JOGATINA - pacote journal (F-15 e F-16)
 // =============================================================================
 BoundedContext ContextoDiarioJogatina implements DiarioJogatinaSubdomain {
     type = FEATURE
+
+    Application {
+        // F-15
+        Service GerenciarJournal {
+            @EntradaDeJournal criar(UUID jogoId, String titulo, String texto, List<String> tags, boolean contemSpoiler);  // RN 4 e RN 5
+            @EntradaDeJournal editar(UUID entradaId, String titulo, String texto, List<String> tags, boolean contemSpoiler); // RN 1, RN 5 e F-16 RN 3
+            @EntradaDeJournal anexarImagem(UUID entradaId, String nomeArquivo);                                         // RN 2
+            void excluir(UUID entradaId);                                                                                // RN 1, RN 2 e RN 5
+            List<@RevisaoJournal> historico(UUID entradaId, int pagina, int tamanho);                                    // RN 5
+            @EntradaDeJournal restaurar(UUID entradaId, int numero);                                                     // RN 5
+        }
+        // Padrao Decorator na exibicao: ConteudoOriginal -> SpoilerMascaradoDecorator -> ConteudoRemovidoDecorator
+        Service ConsultarJournal {
+            List<@EntradaDeJournal> minhas(@FiltroJournal filtro, int pagina, int tamanho);
+            List<@EntradaDeJournal> publicas(UUID donoId, @FiltroJournal filtro, int pagina, int tamanho);   // RN 3
+        }
+        // F-16: padrao Observer sobre os eventos de review, zerado e compra, na mesma transacao (RN 1)
+        Service ObservadorEventosPlataforma {
+            void aoReceberReviewPublicada(UUID autorId, UUID jogoId, String reviewId);
+            void aoReceberReviewExcluida(String reviewId);
+            void aoReceberJogoZerado(UUID jogadorId, UUID jogoId, String registroId);
+            void aoReceberConclusaoExcluida(String registroId);
+            void aoReceberCompraConcluida(UUID compradorId, UUID jogoId, String pedidoId);
+        }
+        Service GerarEntradaAutomatica {
+            void gerar(UUID donoId, UUID jogoId, @TipoEventoPlataforma tipo, String origemId);
+            void sincronizarExclusao(@TipoEventoPlataforma tipo, String origemId);                           // F-16 RN 2
+        }
+        Service ConsultarTimeline { List<@EntradaDeJournal> consultar(UUID donoId, int pagina, int tamanho); }
+    }
 
     Aggregate EntradaDeJournal {
 
         Entity EntradaDeJournal {
             aggregateRoot
-            - @EntradaJournalId     entradaId
-            - @UsuarioId            donoId                        // F-15 RN 1: so o dono altera ou exclui
-            - @JogoId               jogoId                        // opcional
-            DateTime                dataSessao
-            String                  titulo                        // opcional, ate 120 caracteres (prototipo)
-            String                  texto
-            List<String>            tags
-            - List<@AnexoJournal>   anexos                        // F-15 RN 2: no maximo 3
-            Boolean                 contemSpoiler                 // F-15 RN 3: exige clique para exibir
-            - @TipoOrigem           tipoOrigem                    // F-16 RN 3: AUTOMATICO nao editavel
-            - @TipoEventoPlataforma tipoEvento                    // preenchido quando AUTOMATICO
-            String                  origemId                      // id da review, do registro ou do pedido
-            DateTime                criadaEm
-            DateTime                atualizadaEm
+            UUID                        id
+            UUID                        donoId              // F-15 RN 1
+            UUID                        jogoId              // F-15 RN 4: so jogo da biblioteca na entrada manual
+            Instant                     dataSessao
+            String                      titulo
+            String                      texto
+            List<String>                tags
+            boolean                     contemSpoiler       // F-15 RN 3
+            - @TipoOrigem               tipoOrigem          // F-16 RN 3: AUTOMATICO nao tem texto editavel
+            - @TipoEventoPlataforma     tipoEvento
+            String                      origemId            // F-16 RN 2: id da review, do registro ou do pedido
+            - List<@AnexoJournal>       anexos              // F-15 RN 2: no maximo 3 (LIMITE_DE_ANEXOS)
+            Instant                     criadaEm
+            Instant                     atualizadaEm
 
-            Repository IEntradaJournalRepository {
+            def @EntradaDeJournal editar(String titulo, String texto, List<String> tags, boolean contemSpoiler);
+            def @EntradaDeJournal anexar(@AnexoJournal anexo);
+            def void exigirDono(UUID usuarioId);
+            def void exigirEdicaoManual();
+
+            Repository EntradaDeJournalRepository {
                 @EntradaDeJournal salvar(@EntradaDeJournal entrada);
-                Optional<@EntradaDeJournal> buscarPorId(@EntradaJournalId entradaId);
-                Optional<@EntradaDeJournal> buscarPorOrigem(@TipoEventoPlataforma evento, String origemId);
-                List<@EntradaDeJournal> filtrar(@UsuarioId donoId, @FiltroJournal filtro);
-                List<@EntradaDeJournal> listarTimelinePorData(@UsuarioId donoId);
-                Boolean existePorJogo(@JogoId jogoId);                // usado pela exclusao logica do catalogo
-                void remover(@EntradaJournalId entradaId);
+                Optional<@EntradaDeJournal> buscarPorId(UUID id);
+                List<@EntradaDeJournal> filtrar(UUID donoId, @FiltroJournal filtro, int pagina, int tamanho);
+                Optional<@EntradaDeJournal> buscarPorOrigem(@TipoEventoPlataforma tipo, String origemId);
+                List<@EntradaDeJournal> listarTimeline(UUID donoId, int pagina, int tamanho);
+                void remover(UUID id);
             }
         }
 
         Entity AnexoJournal {
-            - @AnexoJournalId   anexoId
-            String              urlArquivo
-            String              tipoMidia
+            UUID        id
+            String      nomeArquivo
+            String      tipoMidia
+            long        tamanho
         }
 
-        // Snapshot textual imutavel, interno a entrada; sem copias de anexos.
-        ValueObject RevisaoJournal {
-            - @EntradaJournalId entradaId
-            Integer             numero
-            - @UsuarioId        autorId
-            DateTime            registradaEm
-            Integer             restauradaDe    // opcional: numero da revisao restaurada
-            - @JogoId           jogoId
-            DateTime            dataSessao
-            String              titulo
-            String              texto
-            List<String>        tags
-            Boolean             contemSpoiler
+        // Porta dos arquivos dos anexos (RN 2: apagados junto com a entrada)
+        Service AnexoJournalRepositorio {
+            void adicionar(UUID entradaId, @AnexoJournal anexo);
+            void remover(UUID anexoId);
         }
 
         enum TipoOrigem { MANUAL, AUTOMATICO }
         enum TipoEventoPlataforma { REVIEW_PUBLICADA, JOGO_ZERADO, COMPRA_CONCLUIDA }
-        ValueObject EntradaJournalId { String id }
-        ValueObject AnexoJournalId   { String id }
 
         ValueObject FiltroJournal {
-            - @JogoId   jogoId
-            String      tag
-            DateTime    inicio
-            DateTime    fim
+            UUID            jogoId
+            String          tag
+            LocalDate       inicio
+            LocalDate       fim
+            - @TipoOrigem   origem
         }
+    }
 
-        // F-15 Gerenciamento completo do journal individual
-        Service GestaoJournalService {
-            @EntradaDeJournal criar(@UsuarioId donoId, @JogoId jogoId, DateTime dataSessao, String texto, List<String> tags, Boolean contemSpoiler);
-            @EntradaDeJournal editar(@EntradaJournalId entradaId, @UsuarioId solicitante, String texto, List<String> tags, Boolean contemSpoiler);
-            @EntradaDeJournal anexarImagem(@EntradaJournalId entradaId, @UsuarioId solicitante, String urlArquivo);
-            void removerAnexo(@EntradaJournalId entradaId, @UsuarioId solicitante, @AnexoJournalId anexoId);
-            void excluir(@EntradaJournalId entradaId, @UsuarioId solicitante);   // apaga os anexos vinculados
-            List<@RevisaoJournal> historico(@EntradaJournalId entradaId, @UsuarioId solicitante, Integer pagina, Integer tamanho);
-            @EntradaDeJournal restaurar(@EntradaJournalId entradaId, @UsuarioId solicitante, Integer numero); // nova revisao, mesma transacao; anexos atuais preservados
-        }
+    // F-15 RN 5: historico privado e imutavel das anotacoes manuais
+    Aggregate RevisaoJournal {
 
-        // Padrao Decorator (GoF): IConteudoExibivel define exibir(). ConteudoOriginal devolve o texto;
-        // SpoilerMascaradoDecorator oculta o texto ate a confirmacao do leitor (F-15 RN 3).
-        // O mesmo contrato e reutilizado pela moderacao no ConteudoRemovidoDecorator (F-14 RN 3).
-        Service IConteudoExibivel {
-            String exibir(@UsuarioId leitor);
-        }
+        Entity RevisaoJournal {
+            aggregateRoot
+            UUID            entradaId
+            int             numero
+            UUID            autorId
+            Instant         registradaEm
+            int             restauradaDe
+            UUID            jogoId
+            LocalDate       dataSessao
+            String          titulo
+            String          texto
+            List<String>    tags
+            boolean         contemSpoiler
 
-        // F-16 Automacao da linha do tempo
-        // RN 1: executado na mesma transacao da acao de origem (rollback conjunto).
-        Service GeracaoAutomaticaJournalService {
-            @EntradaDeJournal gerar(@UsuarioId donoId, @JogoId jogoId, @TipoEventoPlataforma evento, String origemId);
-            void sincronizarExclusao(@TipoEventoPlataforma evento, String origemId);      // RN 2
-        }
-
-        // Padrao Observer (GoF): observa eventos publicados por Avaliacao, Conclusoes e Pedidos.
-        Service ObservadorEventosPlataforma {
-            void aoReceberReviewPublicada(@UsuarioId usuarioId, @JogoId jogoId, String reviewId);
-            void aoReceberReviewExcluida(String reviewId);
-            void aoReceberJogoZerado(@UsuarioId usuarioId, @JogoId jogoId, String registroId);
-            void aoReceberConclusaoExcluida(String registroId);
-            void aoReceberCompraConcluida(@UsuarioId compradorId, @JogoId jogoId, String pedidoId);
-        }
-
-        Service ConsultaJournalService {
-            List<@EntradaDeJournal> filtrar(@UsuarioId donoId, @FiltroJournal filtro);
-            List<@EntradaDeJournal> consultarTimeline(@UsuarioId donoId);
-        }
-
-        // Padrao Iterator (GoF): navegacao sequencial da timeline consolidada (manuais e automaticas).
-        Service TimelineIterator {
-            Boolean hasNext();
-            @EntradaDeJournal next();
+            Repository RevisaoJournalRepository {
+                void acrescentar(@RevisaoJournal revisao);
+                int ultimoNumero(UUID entradaId);
+                Optional<@RevisaoJournal> buscar(UUID entradaId, int numero);
+                List<@RevisaoJournal> listar(UUID entradaId, int pagina, int tamanho);
+                void excluirDaEntrada(UUID entradaId);
+            }
         }
     }
 }
 
 
 // =============================================================================
-// FORUM E MODERACAO (F-13, F-14)
+// FORUM - pacote forum (F-13)
 // =============================================================================
 BoundedContext ContextoForum implements ComunidadeForumSubdomain {
     type = FEATURE
 
-    // F-13 Gerenciamento completo do forum de discussoes
+    Application {
+        Service CriarTopico { @TopicoDeForum executar(UUID jogoId, String categoria, String titulo, String conteudo); }
+        Service EditarTopico {                                                  // RN 1 e RN 2
+            @TopicoDeForum executar(UUID topicoId, String titulo, String conteudo);
+            @TopicoDeForum alterarStatus(UUID topicoId, @StatusTopico status);
+            void excluir(UUID topicoId);
+        }
+        Service GerenciarRespostas {                                            // RN 1, RN 2 e RN 3
+            @TopicoDeForum responder(UUID topicoId, UUID respostaPaiId, String conteudo);
+            @TopicoDeForum editar(UUID topicoId, UUID respostaId, String conteudo);
+            @TopicoDeForum excluir(UUID topicoId, UUID respostaId);
+        }
+        Service ConsultarForum {
+            List<@ResumoTopico> listar(@FiltroTopicos filtro, int pagina, int tamanho);   // consulta paginada
+            @TopicoDeForum buscarPorId(UUID topicoId);
+        }
+        Service CurtidasForum { void definir(UUID topicoId, String tipo, UUID conteudoId, boolean curtir); }
+        Service ArmazenarImagemForum { String executar(String nomeArquivo); }
+    }
+
     Aggregate TopicoDeForum {
 
         Entity TopicoDeForum {
             aggregateRoot
-            - @TopicoId             topicoId
-            - @UsuarioId            autorId                       // RN 2: so o autor edita ou exclui
-            - @JogoId               jogoId                        // nulo: topico geral
-            String                  categoria
-            String                  titulo
-            String                  conteudo                      // texto com formatacao
-            - @StatusTopico         status                        // RN 1: ENCERRADO bloqueia alteracoes
-            Boolean                 removido                      // F-14 RN 3: exclusao logica
-            Integer                 totalRespostas                // RN 3
-            DateTime                dataUltimaAtividade           // RN 3
-            DateTime                publicadoEm                   // RN 2: janela de edicao de 48h
-            DateTime                editadoEm
-            - List<@RespostaForum>  respostas
+            UUID                        id
+            UUID                        autorId             // RN 2
+            UUID                        jogoId              // nulo = topico geral
+            String                      categoria
+            String                      titulo
+            String                      conteudo
+            List<String>                imagens
+            - @StatusTopico             status              // RN 1: ENCERRADO bloqueia alteracoes
+            boolean                     removido            // F-14 RN 3
+            Instant                     publicadoEm
+            Instant                     editadoEm
+            Instant                     dataUltimaAtividade // RN 3
+            - List<@RespostaForum>      respostas
 
-            Repository ITopicoRepository {
+            def @TopicoDeForum responder(UUID autorId, UUID respostaPaiId, String conteudo);
+            def @TopicoDeForum editarResposta(UUID respostaId, UUID autorId, String conteudo);   // RN 2: 48 h
+            def @TopicoDeForum excluirResposta(UUID respostaId, UUID autorId);
+            def int totalRespostas();                       // RN 3
+            def List<@RespostaForum> arvoreDeRespostas();   // padrao Iterator (IteradorDeRespostas)
+
+            Repository TopicoDeForumRepository {
                 @TopicoDeForum salvar(@TopicoDeForum topico);
-                Optional<@TopicoDeForum> buscarPorId(@TopicoId topicoId);
-                List<@ResumoTopico> listarPorJogoPaginado(@JogoId jogoId, Integer pagina, Integer tamanho);
-                List<@ResumoTopico> listarPorCategoriaPaginado(String categoria, Integer pagina, Integer tamanho);
+                Optional<@TopicoDeForum> buscarPorId(UUID id);
+                List<@ResumoTopico> listar(@FiltroTopicos filtro, int pagina, int tamanho);
             }
         }
 
         Entity RespostaForum {
-            - @RespostaForumId      respostaId
-            - @UsuarioId            autorId
-            - @RespostaForumId      respostaPaiId                 // nulo: resposta direta ao topico
-            String                  conteudo
-            Boolean                 oculta
-            Boolean                 removida
-            DateTime                publicadaEm
-            DateTime                editadaEm
+            UUID            id
+            UUID            autorId
+            UUID            respostaPaiId       // encadeamento
+            String          conteudo
+            List<String>    imagens
+            boolean         removida            // F-14 RN 3: a arvore continua coesa
+            Instant         publicadaEm
+            Instant         editadaEm
         }
 
         enum StatusTopico { ABERTO, RESOLVIDO, ENCERRADO }
-        ValueObject TopicoId         { String id }
-        ValueObject RespostaForumId  { String id }
 
         ValueObject ResumoTopico {
-            - @TopicoId topicoId
-            String      titulo
-            String      nomeAutor
-            Integer     totalRespostas
-            DateTime    dataUltimaAtividade
+            UUID            id
+            String          titulo
+            - @StatusTopico status
+            int             totalRespostas
+            int             totalCurtidas
+            Instant         dataUltimaAtividade
         }
 
-        Service GestaoTopicoService {
-            @TopicoDeForum criar(@UsuarioId autorId, @JogoId jogoId, String categoria, String titulo, String conteudo);
-            @TopicoDeForum editar(@TopicoId topicoId, @UsuarioId solicitante, String titulo, String conteudo);
-            @TopicoDeForum alterarStatus(@TopicoId topicoId, @UsuarioId solicitante, @StatusTopico status);
-            void excluir(@TopicoId topicoId, @UsuarioId solicitante);
+        ValueObject FiltroTopicos {
+            UUID            jogoId
+            String          categoria
+            boolean         apenasGerais
+            - @StatusTopico status
+            boolean         emAlta
         }
 
-        Service GestaoRespostaService {
-            @RespostaForum responder(@TopicoId topicoId, @UsuarioId autorId, @RespostaForumId respostaPaiId, String conteudo);
-            @RespostaForum editar(@TopicoId topicoId, @RespostaForumId respostaId, @UsuarioId solicitante, String conteudo);
-            void excluir(@TopicoId topicoId, @RespostaForumId respostaId, @UsuarioId solicitante);
-        }
+        // Imagens: PNG, JPG ou WEBP de ate 5 MB, conferidas pelo conteudo
+        Service ImagensDoForum { void validar(List<String> imagens); }
 
-        Service ConsultaForumService {
-            List<@ResumoTopico> consultarPorJogo(@JogoId jogoId, Integer pagina, Integer tamanho);
-            List<@ResumoTopico> consultarPorCategoria(String categoria, Integer pagina, Integer tamanho);
+        DomainEvent RespostaPublicada {
+            UUID        topicoId
+            UUID        respostaId
+            UUID        autorId
+            Instant     publicadaEm
         }
+    }
 
-        // Padrao Iterator (GoF), implementado: percorre as respostas encadeadas em profundidade
-        // (pai antes das filhas, irmas por publicacao) sem expor a lista interna do TopicoDeForum.
-        Service IteradorDeRespostas {
-            Boolean hasNext();
-            @RespostaForum next();
-        }
+    Aggregate CurtidaForum {
 
-        // Padrao Iterator (GoF): percorre a listagem paginada de topicos.
-        Service TopicosPaginadosIterator {
-            Boolean hasNext();
-            List<@ResumoTopico> next();
-        }
+        Entity CurtidaForum {
+            aggregateRoot
+            UUID        usuarioId
+            UUID        topicoId
+            String      tipo
+            UUID        conteudoId
 
-        DomainEvent RespostaPublicadaEvent {
-            - @TopicoId         topicoId
-            - @RespostaForumId  respostaId
-            - @UsuarioId        autorId
-            DateTime            publicadaEm
+            Repository CurtidaForumRepository {
+                boolean existe(@CurtidaForum curtida);
+                void adicionar(@CurtidaForum curtida);
+                void remover(@CurtidaForum curtida);
+            }
         }
     }
 }
 
 
+// =============================================================================
+// MODERACAO - pacote moderacao (F-14)
+// =============================================================================
 BoundedContext ContextoModeracao implements ComunidadeForumSubdomain {
     type = FEATURE
 
-    // F-14 Central de moderacao, auditoria e denuncias
+    Application {
+        // RN 1: so MODERADOR ou ADMINISTRADOR; justificativa obrigatoria para ocultar e remover
+        Service GerenciarModeracao {
+            @DenunciaConteudo denunciar(@TipoConteudo tipo, UUID conteudoId, String motivo);
+            List<@DenunciaConteudo> fila(int pagina, int tamanho);                      // consulta
+            @LogDeModeracao arquivar(UUID denunciaId, String justificativa);
+            @LogDeModeracao agir(@AcaoModeracao acao, @TipoConteudo tipo, UUID conteudoId, String justificativa);
+            @Advertencia advertir(UUID usuarioId, String motivo);
+            List<@LogDeModeracao> historico(int pagina, int tamanho);                   // consulta
+        }
+        // Padrao Template Method: validar -> aplicar -> registrar (RN 2) -> notificar, para qualquer acao
+        Service FluxoAcaoModerativa { @LogDeModeracao executar(); }
+        // Open Host Service: estado publico consultado pelos contextos com conteudo moderavel
+        Service ConsultarEstadoPublico {
+            boolean visivel(@TipoConteudo tipo, UUID conteudoId);
+            boolean removido(@TipoConteudo tipo, UUID conteudoId);
+            boolean oculto(@TipoConteudo tipo, UUID conteudoId);
+        }
+    }
+
     Aggregate DenunciaConteudo {
 
         Entity DenunciaConteudo {
             aggregateRoot
-            - @DenunciaId               denunciaId
-            - @UsuarioId                denuncianteId
-            - @TipoConteudo             tipoConteudo
-            String                      conteudoId
-            String                      motivo
-            - @StatusDenuncia           status
-            DateTime                    registradaEm
-            DateTime                    analisadaEm
-            String                      chavePendente  // único por denunciante e alvo enquanto pendente
+            UUID                id
+            UUID                denuncianteId
+            - @TipoConteudo     tipo
+            UUID                conteudoId
+            String              motivo
+            - @StatusDenuncia   status              // uma pendente por denunciante e alvo
+            Instant             registradaEm
+            Instant             analisadaEm
 
-            Repository IDenunciaRepository {
+            def @DenunciaConteudo arquivar(Instant agora);
+            def @DenunciaConteudo julgarProcedente(Instant agora);
+
+            Repository DenunciaRepository {
                 @DenunciaConteudo salvar(@DenunciaConteudo denuncia);
-                Optional<@DenunciaConteudo> buscarPorId(@DenunciaId denunciaId);
-                List<@DenunciaConteudo> listarPorStatus(@StatusDenuncia status);
+                Optional<@DenunciaConteudo> buscarPorId(UUID id);
+                Optional<@DenunciaConteudo> buscarPendente(UUID denuncianteId, @TipoConteudo tipo, UUID conteudoId);
+                List<@DenunciaConteudo> filaDePendentes(int pagina, int tamanho);
             }
         }
 
-        // Conteúdo público criado por usuários; catálogo e lançamentos têm gestão própria.
-        enum TipoConteudo   { TOPICO, RESPOSTA, REVIEW, LISTA, AVALIACAO_MARKETPLACE, ANUNCIO, PERFIL, JOURNAL }
         enum StatusDenuncia { PENDENTE, PROCEDENTE, IMPROCEDENTE }
-        ValueObject DenunciaId { String id }
-
-        Service DenunciaService {
-            @DenunciaConteudo denunciar(@UsuarioId denuncianteId, @TipoConteudo tipo, String conteudoId, String motivo);
-            List<@DenunciaConteudo> consultarFilaPendente();
-        }
+        enum TipoConteudo { TOPICO, RESPOSTA, REVIEW, LISTA, AVALIACAO_MARKETPLACE, ANUNCIO, PERFIL, JOURNAL }
     }
 
-    Aggregate EstadoModeracao {
+    Aggregate EstadoConteudo {
+
+        // RN 3: exclusao logica; o conteudo removido aparece com a mensagem de sistema
         Entity EstadoConteudo {
             aggregateRoot
-            - @TipoConteudo tipoConteudo
-            String conteudoId
-            Boolean oculto
-            Boolean removido
-            Boolean aviso18
-            String statusAnterior  // permite reverter remoção de tópico
-            DateTime atualizadoEm
-        }
-    }
+            UUID                id
+            - @TipoConteudo     tipo
+            UUID                conteudoId
+            boolean             oculto
+            boolean             removido
+            boolean             aviso18
+            String              statusAnterior
+            Instant             atualizadoEm
 
-    Aggregate LogModeracao {
+            def @EstadoConteudo ocultar(Instant agora);
+            def @EstadoConteudo remover(Instant agora, String statusAnterior);
+            def @EstadoConteudo reverterOcultacao(Instant agora);
+            def @EstadoConteudo reverterRemocao(Instant agora);
+            def @EstadoConteudo marcar18(Instant agora);
+            def @EstadoConteudo retirar18(Instant agora);
+            def boolean visivelPublicamente();
 
-        // RN 2: registro imutavel (sem operacoes de alteracao ou remocao).
-        Entity LogDeModeracao {
-            aggregateRoot
-            - @LogModeracaoId       logId
-            - @UsuarioId            moderadorId
-            - @TipoAcaoModeracao    acao
-            - @TipoConteudo         tipoConteudo
-            String                  conteudoId
-            String                  justificativa                 // RN 1: obrigatoria para OCULTAR e EXCLUIR
-            DateTime                registradoEm
-
-            Repository ILogModeracaoRepository {
-                @LogDeModeracao salvar(@LogDeModeracao log);
-                List<@LogDeModeracao> listarPorData(Integer pagina, Integer tamanho);
+            Repository EstadoConteudoRepository {
+                Optional<@EstadoConteudo> buscar(@TipoConteudo tipo, UUID conteudoId);
+                @EstadoConteudo salvar(@EstadoConteudo estado);
             }
         }
 
-        enum TipoAcaoModeracao { OCULTAR, EDITAR, MOVER, EXCLUIR, ENCERRAR_TOPICO, ADVERTIR_USUARIO, MARCAR_18, RETIRAR_18, REVERTER_OCULTACAO, REVERTER_EXCLUSAO, ARQUIVAR_DENUNCIA }
-        ValueObject LogModeracaoId { String id }
+        // Padrao Decorator: troca o texto removido por "Esta postagem foi removida por violar as diretrizes"
+        Service ConteudoRemovidoDecorator { String exibir(); }
+    }
 
-        // RN 1: somente MODERADOR ou ADMINISTRADOR. RN 3: exclusao logica com mensagem de sistema.
-        Service CentralModeracaoService {
-            void ocultar(@UsuarioId moderadorId, @TipoConteudo tipo, String conteudoId, String justificativa, @DenunciaId denunciaId);
-            void excluir(@UsuarioId moderadorId, @TipoConteudo tipo, String conteudoId, String justificativa, @DenunciaId denunciaId);
-            void editar(@UsuarioId moderadorId, @TipoConteudo tipo, String conteudoId, String novoConteudo, String justificativa);
-            void moverTopico(@UsuarioId moderadorId, @TopicoId topicoId, String novaCategoria, String justificativa);
-            void moverResposta(@UsuarioId moderadorId, String respostaId, String novaRespostaPaiId, String justificativa);
-            void encerrarTopico(@UsuarioId moderadorId, @TopicoId topicoId, String justificativa);
-            @Advertencia advertir(@UsuarioId moderadorId, @UsuarioId usuarioId, String motivo);
-            void arquivarDenuncia(@UsuarioId moderadorId, @DenunciaId denunciaId);
-            void marcar18(@UsuarioId moderadorId, @TipoConteudo tipo, String conteudoId, String justificativa);
-            void retirar18(@UsuarioId moderadorId, @TipoConteudo tipo, String conteudoId, String justificativa);
-            void reverterOcultacao(@UsuarioId moderadorId, @TipoConteudo tipo, String conteudoId, String justificativa);
-            void reverterExclusao(@UsuarioId moderadorId, @TipoConteudo tipo, String conteudoId, String justificativa);
+    Aggregate LogDeModeracao {
+
+        // RN 2: registro imutavel (@Immutable na persistencia)
+        Entity LogDeModeracao {
+            aggregateRoot
+            UUID                id
+            UUID                moderadorId
+            - @AcaoModeracao    acao
+            - @TipoConteudo     tipo
+            UUID                conteudoId
+            String              justificativa
+            Instant             registradoEm
+
+            Repository LogModeracaoRepository {
+                @LogDeModeracao registrar(@LogDeModeracao log);
+                Optional<@LogDeModeracao> buscarPorId(UUID id);
+                List<@LogDeModeracao> listarPorConteudo(@TipoConteudo tipo, UUID conteudoId);
+                List<@LogDeModeracao> historico(int pagina, int tamanho);
+            }
         }
 
-        Service ConsultaAuditoriaService {
-            List<@LogDeModeracao> consultarHistorico(Integer pagina, Integer tamanho);
-            List<@Advertencia> consultarAdvertencias(@UsuarioId usuarioId);
-        }
-
-        // Porta ACL para o ContextoForum: aplica a alteracao no conteudo moderado.
-        Service IConteudoForumGateway {
-            void ocultar(@TipoConteudo tipo, String conteudoId);
-            void removerLogicamente(@TipoConteudo tipo, String conteudoId, String mensagemSistema);
-            void editar(@TipoConteudo tipo, String conteudoId, String novoConteudo);
-            void mover(@TopicoId topicoId, String novaCategoria);
-            void encerrar(@TopicoId topicoId);
-        }
-
-        DomainEvent AcaoModeracaoRegistradaEvent {
-            - @LogModeracaoId       logId
-            - @TipoAcaoModeracao    acao
-            String                  conteudoId
+        enum AcaoModeracao {
+            OCULTAR, EDITAR, MOVER, EXCLUIR, ENCERRAR_TOPICO, ADVERTIR_USUARIO, MARCAR_18, RETIRAR_18,
+            REVERTER_OCULTACAO, REVERTER_EXCLUSAO, ARQUIVAR_DENUNCIA
         }
     }
 
@@ -1302,76 +1256,85 @@ BoundedContext ContextoModeracao implements ComunidadeForumSubdomain {
 
         Entity Advertencia {
             aggregateRoot
-            - @AdvertenciaId    advertenciaId
-            - @UsuarioId        usuarioId
-            - @UsuarioId        moderadorId
-            String              motivo
-            DateTime            registradaEm
+            UUID        id
+            UUID        usuarioId
+            UUID        moderadorId
+            String      motivo
+            Instant     registradaEm
 
-            Repository IAdvertenciaRepository {
+            Repository AdvertenciaRepository {
                 @Advertencia salvar(@Advertencia advertencia);
-                List<@Advertencia> listarPorUsuario(@UsuarioId usuarioId);
+                List<@Advertencia> listarPorUsuario(UUID usuarioId);
+                int contarPorUsuario(UUID usuarioId);
             }
         }
-
-        ValueObject AdvertenciaId { String id }
     }
 }
 
 
 // =============================================================================
-// MARKETPLACE (F-18, F-19, F-20, F-21)
+// ANUNCIOS - pacote marketplace.anuncios (F-18)
 // =============================================================================
 BoundedContext ContextoAnuncios implements MarketplaceSubdomain {
     type = FEATURE
 
-    // F-18 Gerenciamento completo de anuncios do marketplace
+    Application {
+        Service CriarAnuncio { @AnuncioMarketplace executar(UUID jogoId, String titulo, BigDecimal preco); }  // RN 1 e RN 3
+        Service EditarAnuncio {
+            @AnuncioMarketplace executar(UUID anuncioId, String titulo, BigDecimal preco);
+            @AnuncioMarketplace alterarPreco(UUID anuncioId, BigDecimal preco);                             // RN 2 e RN 3
+        }
+        Service AlterarStatusAnuncio { @AnuncioMarketplace executar(UUID anuncioId, @StatusAnuncio status); } // RN 2 e RN 3
+        Service ConsultarAnuncios {
+            List<@AnuncioMarketplace> buscar(@FiltroAnuncios filtro, int pagina, int tamanho);              // consulta
+            List<@AnuncioMarketplace> meusAnuncios();
+        }
+        Service ArmazenarFotoAnuncio { String executar(String nomeArquivo); }
+    }
+
     Aggregate AnuncioMarketplace {
 
         Entity AnuncioMarketplace {
             aggregateRoot
-            - @AnuncioId                anuncioId
-            - @UsuarioId                vendedorId                // RN 2: so o proprietario altera preco e status
-            - @JogoId                   jogoId                    // RN 1: jogo do catalogo
+            UUID                        id
+            UUID                        vendedorId          // RN 2: so o proprietario altera preco e status
+            UUID                        jogoId              // RN 1: jogo do catalogo
             String                      titulo
             - @EstadoConservacao        estado
-            - @Preco                    preco                     // RN 3: maior que zero
+            BigDecimal                  preco               // RN 3: maior que zero
             - @TipoNegociacao           tipoNegociacao
             - @MidiaJogo                midia
             String                      localidade
-            - List<@FotoAnuncio>        fotos                     // RN 1: pelo menos 1
-            - @StatusAnuncio            status                    // RN 2: ciclo de vida
-            DateTime                    criadoEm
-            DateTime                    atualizadoEm
+            - List<@FotoAnuncio>        fotos               // RN 1: pelo menos uma
+            - @StatusAnuncio            status              // RN 2; VENDIDO sai da busca publica (RN 3)
+            Instant                     criadoEm
+            Instant                     atualizadoEm
 
-            Repository IAnuncioRepository {
+            def @AnuncioMarketplace editar(String titulo, BigDecimal preco);
+            def @AnuncioMarketplace mudarStatus(@StatusAnuncio novo);
+
+            Repository AnuncioMarketplaceRepository {
                 @AnuncioMarketplace salvar(@AnuncioMarketplace anuncio);
-                Optional<@AnuncioMarketplace> buscarPorId(@AnuncioId anuncioId);
-                List<@AnuncioMarketplace> buscarPublicos(@FiltroAnuncio filtro, Integer pagina, Integer tamanho);
-                List<@AnuncioMarketplace> listarPorVendedor(@UsuarioId vendedorId);
-                void remover(@AnuncioId anuncioId);
+                Optional<@AnuncioMarketplace> buscarPorId(UUID id);
+                List<@AnuncioMarketplace> buscarPublicos(@FiltroAnuncios filtro, int pagina, int tamanho);
+                List<@AnuncioMarketplace> listarPorVendedor(UUID vendedorId);
+                int contarPorJogoEStatus(UUID jogoId, @StatusAnuncio status);
             }
         }
 
-        Entity FotoAnuncio {
-            - @FotoAnuncioId    fotoId
-            String              urlFoto
-            Integer             ordem
+        ValueObject FotoAnuncio {
+            String      urlFoto
+            int         ordem
         }
 
         enum EstadoConservacao { NOVO, EXCELENTE, USADO, COM_MARCAS }
-        enum TipoNegociacao    { VENDA, TROCA, AMBOS }
-        enum MidiaJogo         { FISICO, DIGITAL }
-        enum StatusAnuncio     { ATIVO, PAUSADO, EM_NEGOCIACAO, VENDIDO, CANCELADO }
-        ValueObject AnuncioId     { String id }
-        ValueObject FotoAnuncioId { String id }
-        ValueObject Preco {
-            BigDecimal valor
-            String     moeda
-        }
+        enum TipoNegociacao { VENDA, TROCA, AMBOS }
+        enum MidiaJogo { FISICO, DIGITAL }
+        enum StatusAnuncio { ATIVO, PAUSADO, EM_NEGOCIACAO, VENDIDO, CANCELADO }
 
-        ValueObject FiltroAnuncio {
-            - @JogoId               jogoId
+        ValueObject FiltroAnuncios {
+            UUID                    jogoId
+            String                  titulo
             BigDecimal              precoMinimo
             BigDecimal              precoMaximo
             - @EstadoConservacao    estado
@@ -1379,451 +1342,403 @@ BoundedContext ContextoAnuncios implements MarketplaceSubdomain {
             String                  regiao
         }
 
-        Service GestaoAnuncioService {
-            @AnuncioMarketplace anunciar(@UsuarioId vendedorId, @JogoId jogoId, @EstadoConservacao estado, @Preco preco, @TipoNegociacao tipo, @MidiaJogo midia, String localidade, List<String> urlsFotos);
-            @AnuncioMarketplace editar(@AnuncioId anuncioId, @UsuarioId solicitante, @Preco novoPreco, @EstadoConservacao estado, String localidade);
-            @AnuncioMarketplace pausar(@AnuncioId anuncioId, @UsuarioId solicitante);
-            @AnuncioMarketplace reativar(@AnuncioId anuncioId, @UsuarioId solicitante);
-            void excluir(@AnuncioId anuncioId, @UsuarioId solicitante);
-        }
+        // RN 2: transicoes validas do ciclo de vida
+        Service CicloDeVidaAnuncio { @StatusAnuncio transicionar(@StatusAnuncio atual, @StatusAnuncio novo); }
 
-        // Transicoes disparadas por outros contextos (F-19 e F-20).
-        Service CicloVidaAnuncioService {
-            void reservar(@AnuncioId anuncioId);                  // ATIVO -> EM_NEGOCIACAO
-            void marcarVendido(@AnuncioId anuncioId);             // EM_NEGOCIACAO -> VENDIDO (pedido de compra ou troca concluido)
-            void liberarReserva(@AnuncioId anuncioId);            // EM_NEGOCIACAO -> ATIVO
-        }
-
-        Service BuscaMarketplaceService {
-            List<@AnuncioMarketplace> buscar(@FiltroAnuncio filtro, Integer pagina, Integer tamanho);   // RN 3: so ATIVO e EM_NEGOCIACAO
-        }
-
-        DomainEvent AnuncioVendidoEvent {
-            - @AnuncioId    anuncioId
-            - @JogoId       jogoId
-            DateTime        vendidoEm
+        // Consumido pelas estatisticas (F-17): VENDIDO conta no volume de negociacoes
+        DomainEvent AnuncioStatusAlterado {
+            UUID                anuncioId
+            UUID                jogoId
+            UUID                vendedorId
+            - @StatusAnuncio    statusAnterior
+            - @StatusAnuncio    novoStatus
+            Instant             ocorridoEm
         }
     }
 }
 
 
+// =============================================================================
+// NEGOCIACAO - pacote marketplace.negociacao (F-19)
+// =============================================================================
 BoundedContext ContextoNegociacao implements MarketplaceSubdomain {
     type = FEATURE
 
-    // F-19 Chat interno para negociacao e propostas
-    // Mensagens assincronas: o frontend consulta a API periodicamente (sem WebSocket).
+    Application {
+        Service IniciarConversa { @ConversaChat executar(UUID anuncioId); }                                  // RN 1
+        Service EnviarMensagem {
+            @ConversaChat executar(UUID conversaId, String texto);
+            @ConversaChat marcarComoLidas(UUID conversaId);
+        }
+        Service GerenciarPropostas {                                                                         // RN 2
+            @ConversaChat enviar(UUID conversaId, @TipoProposta tipo, BigDecimal valor, String jogoOferecido);
+            @ConversaChat aceitar(UUID conversaId, UUID propostaId);
+            @ConversaChat recusar(UUID conversaId, UUID propostaId, String motivo);
+            @ConversaChat cancelar(UUID conversaId, UUID propostaId);
+            @ConversaChat liberarReserva(UUID conversaId);
+        }
+        Service ConsultarConversas {                                                                         // consulta
+            List<@ConversaChat> listar();
+            int contarNaoLidas();
+        }
+        // Padrao Proxy (protecao): mesma interface do repositorio; RN 3 em um so lugar
+        Service ConversasDoParticipante { @ConversaChat buscarPorId(UUID id); }
+        // Padrao Template Method (RotinaDePrazo): expira a reserva de 48 h sem pedido
+        Service ExpirarReservasVencidas { int executar(Instant agora); }
+        // Fornecedor do contexto de pedidos (Customer/Supplier)
+        Service ReservasDaNegociacao {
+            void vincularPedido(UUID propostaId, UUID pedidoId);
+            void recusarPropostasPendentes(UUID anuncioId);
+        }
+    }
+
     Aggregate ConversaChat {
 
         Entity ConversaChat {
             aggregateRoot
-            - @ConversaId                   conversaId
-            - @AnuncioId                    anuncioId             // RN 1: anuncio ATIVO na abertura
-            - @UsuarioId                    compradorId           // RN 1: o dono do anuncio nao negocia nele
-            - @UsuarioId                    vendedorId            // RN 2: uma conversa por (anuncio, comprador, vendedor)
-            - List<@MensagemChat>           mensagens             // RN 3: so as duas partes leem e enviam
-            - List<@PropostaNegociacao>     propostas
-            DateTime                        iniciadaEm
-            DateTime                        ultimaAtividadeEm     // ordena a caixa de mensagens
+            UUID                            id
+            UUID                            anuncioId           // RN 1: anuncio ATIVO; uma conversa por comprador e anuncio
+            UUID                            compradorId         // RN 3: so comprador e vendedor leem
+            UUID                            vendedorId
+            Instant                         iniciadaEm
+            Instant                         ultimaAtividadeEm
+            - List<@MensagemChat>           mensagens
+            - List<@PropostaNegociacao>     propostas           // RN 2: uma PENDENTE por vez
+
+            def @ConversaChat enviarMensagem(UUID remetenteId, String texto);
+            def @ConversaChat enviarProposta(UUID compradorId, @TipoProposta tipo, BigDecimal valor, String jogoOferecido);
+            def @ConversaChat aceitarProposta(UUID vendedorId, UUID propostaId);     // RN 2: ACEITA e reserva o item
+            def @ConversaChat recusarProposta(UUID vendedorId, UUID propostaId, String motivo);
+            def @ConversaChat expirarReservaVencida(Instant agora);
+            def void exigirParticipante(UUID usuarioId);                               // RN 3
 
             Repository ConversaChatRepository {
                 @ConversaChat salvar(@ConversaChat conversa);
-                Optional<@ConversaChat> buscarPorId(@ConversaId conversaId);
-                Optional<@ConversaChat> buscarPorAnuncioEComprador(@AnuncioId anuncioId, @UsuarioId compradorId);
-                Optional<@ConversaChat> buscarPorProposta(@PropostaId propostaId);
-                List<@ConversaChat> listarPorParticipante(@UsuarioId usuarioId);
-                List<@ConversaChat> listarPorAnuncio(@AnuncioId anuncioId);
-                List<@ConversaChat> listarComReservaVencida(DateTime limite);
+                Optional<@ConversaChat> buscarPorId(UUID id);
+                Optional<@ConversaChat> buscarPorAnuncioEComprador(UUID anuncioId, UUID compradorId);
+                Optional<@ConversaChat> buscarPorProposta(UUID propostaId);
+                List<@ConversaChat> listarPorParticipante(UUID usuarioId);
+                List<@ConversaChat> listarPorAnuncio(UUID anuncioId);
+                List<@ConversaChat> listarComReservaAceitaAte(Instant limite);
             }
         }
 
         Entity MensagemChat {
-            - @MensagemId   mensagemId
-            - @UsuarioId    remetenteId
-            String          texto                                 // RN 4: nao vazia, ate 1000 caracteres
-            DateTime        enviadaEm
-            DateTime        lidaEm                                // RN 11: preenchida quando o destinatario abre a conversa
+            UUID        id
+            UUID        remetenteId
+            String      texto
+            Instant     enviadaEm
+            Instant     lidaEm              // nao lidas na consulta
         }
 
-        // RN 6: so o comprador envia; VALOR exige valor maior que zero, TROCA exige o nome do jogo (2 a 80).
-        // RN 7: no maximo uma proposta PENDENTE por conversa.
-        // RN 8: so o vendedor aceita ou recusa; so o comprador cancela; ACEITA, RECUSADA, CANCELADA e
-        //       EXPIRADA nao mudam mais (a ACEITA so pode expirar, pela RN 10).
-        // RN 9: ao aceitar, anuncio ATIVO -> EM_NEGOCIACAO e as PENDENTES de outras conversas do mesmo
-        //       anuncio passam a RECUSADA com o aviso "item reservado para outro comprador".
-        // RN 10: ACEITA sem pedido em 48 horas passa a EXPIRADA e o anuncio volta a ATIVO; o vendedor
-        //        tambem pode liberar a reserva antes.
         Entity PropostaNegociacao {
-            - @PropostaId           propostaId
-            - @TipoProposta         tipo
-            BigDecimal              valorOferecido                // so VALOR
-            String                  jogoOferecido                 // so TROCA (texto livre)
-            - @StatusProposta       status
-            String                  motivo                        // aviso da recusa automatica ou da expiracao
-            String                  pedidoGerado                  // id do pedido da F-20; bloqueia a expiracao da RN 10
-            DateTime                enviadaEm
-            DateTime                respondidaEm
+            UUID                id
+            - @TipoProposta     tipo
+            BigDecimal          valorOferecido
+            String              jogoOferecido
+            - @StatusProposta   status
+            String              motivo
+            UUID                pedidoId
+            Instant             enviadaEm
+            Instant             respondidaEm    // aceite + 48 h = prazo para pagar (PRAZO_PARA_PAGAR)
         }
 
-        enum TipoProposta   { VALOR, TROCA }
+        enum TipoProposta { VALOR, TROCA }
         enum StatusProposta { PENDENTE, ACEITA, RECUSADA, CANCELADA, EXPIRADA }
-        ValueObject ConversaId  { String id }
-        ValueObject MensagemId  { String id }
-        ValueObject PropostaId  { String id }
 
-        // Consulta: conversas do usuario como comprador ou vendedor, da atividade mais recente para a mais antiga.
-        ValueObject ResumoConversa {
-            - @ConversaId       conversaId
-            - @AnuncioId        anuncioId
-            String              tituloAnuncio
-            String              nomeOutraParte
-            String              ultimaMensagem
-            - @StatusProposta   statusUltimaProposta              // nulo quando ainda nao houve proposta
-            Integer             mensagensNaoLidas                 // RN 11
-            DateTime            ultimaAtividadeEm
-        }
-
-        Service ChatNegociacaoService {
-            @ConversaChat iniciarConversa(@AnuncioId anuncioId, @UsuarioId compradorId);   // RN 2: reabre a existente
-            @MensagemChat enviarMensagem(@ConversaId conversaId, @UsuarioId remetenteId, String texto);   // RN 3, 4 e 5
-            void marcarComoLidas(@ConversaId conversaId, @UsuarioId leitorId);              // RN 11
-        }
-
-        Service PropostaService {
-            @PropostaNegociacao enviarProposta(@ConversaId conversaId, @UsuarioId compradorId, @TipoProposta tipo, BigDecimal valor, String jogoOferecido, String mensagem);
-            @PropostaNegociacao aceitar(@ConversaId conversaId, @PropostaId propostaId, @UsuarioId vendedorId);    // RN 9
-            @PropostaNegociacao recusar(@ConversaId conversaId, @PropostaId propostaId, @UsuarioId vendedorId);
-            @PropostaNegociacao cancelar(@ConversaId conversaId, @PropostaId propostaId, @UsuarioId compradorId);
-            @PropostaNegociacao liberarReserva(@ConversaId conversaId, @PropostaId propostaId, @UsuarioId vendedorId);   // RN 10
-            Integer expirarReservas(DateTime agora);                                                                    // RN 10, rotina agendada
-        }
-
-        Service ConsultaConversasService {
-            List<@ResumoConversa> consultarConversas(@UsuarioId usuarioId);
-            Integer contarNaoLidas(@UsuarioId usuarioId);                                  // total do menu
-            @ConversaChat consultarConversa(@ConversaId conversaId, @UsuarioId solicitante);   // RN 3: 403 para terceiros
-        }
-
-        // Padrao Proxy (GoF), proxy de protecao: ConversasDoParticipante tem a mesma interface do
-        // ConversaChatRepository e so entrega a conversa ao comprador ou ao vendedor (RN 3). Os casos de uso
-        // do usuario recebem o proxy; as rotinas do sistema usam o repositorio real.
-        Service ConversasDoParticipante {
-            Optional<@ConversaChat> buscarPorId(@ConversaId conversaId);
-            List<@ConversaChat> listarPorParticipante(@UsuarioId usuarioId);
-        }
-
-        // Porta ACL para o ContextoAnuncios (F-18): le o anuncio e muda o status pelo ciclo de vida dele.
-        Service IAnuncioGateway {
-            @AnuncioNegociavel buscar(@AnuncioId anuncioId);
-            void reservar(@AnuncioId anuncioId);                  // ATIVO -> EM_NEGOCIACAO
-            void liberar(@AnuncioId anuncioId);                   // EM_NEGOCIACAO -> ATIVO
-        }
-
+        // ACL sobre os anuncios: o que a negociacao precisa saber do anuncio
         ValueObject AnuncioNegociavel {
-            - @AnuncioId        anuncioId
-            - @UsuarioId        vendedorId
+            UUID                anuncioId
+            UUID                vendedorId
+            UUID                jogoId
             String              titulo
-            String              status                            // RN 1: ATIVO; RN 5: VENDIDO ou CANCELADO encerra a conversa
+            BigDecimal          preco
+            String              status
+            String              tipoNegociacao
         }
 
-        DomainEvent PropostaAceitaEvent {
-            - @ConversaId       conversaId
-            - @PropostaId       propostaId
-            - @AnuncioId        anuncioId
-            - @UsuarioId        compradorId
-            - @UsuarioId        vendedorId
-            BigDecimal          valorAcordado                     // nulo na troca
+        Service AnunciosDaNegociacao {
+            Optional<@AnuncioNegociavel> buscar(UUID anuncioId);
+            void reservar(UUID anuncioId);       // ATIVO -> EM_NEGOCIACAO
+            void liberar(UUID anuncioId);        // EM_NEGOCIACAO -> ATIVO
         }
-
     }
 }
 
+
+// =============================================================================
+// PEDIDOS - pacote marketplace.pedidos (F-20)
+// =============================================================================
 BoundedContext ContextoPedidos implements MarketplaceSubdomain {
     type = FEATURE
 
-    // F-20 Processamento do pedido, checkout de pagamento e confirmacao de entrega
-    //
-    // O pedido nasce ja pago (o checkout gera o pedido e o pagamento juntos):
-    //   AGUARDANDO_ENVIO -> ENVIADO -> CONCLUIDO
-    //   AGUARDANDO_ENVIO -> CANCELADO (prazo de envio vencido, RN 9)
-    // Pagamento: EM_CUSTODIA -> LIBERADO (conclusao) ou REEMBOLSADO (cancelamento).
+    Application {
+        Service PrepararCheckout { @PedidoMarketplace executar(UUID anuncioId, UUID propostaId); }
+        Service GerarPedido { @PedidoMarketplace executar(UUID anuncioId, UUID propostaId, @EnderecoEntrega endereco, @OpcaoFrete frete, @FormaPagamento forma, @CartaoSimulado cartao); }
+        Service AcompanharPedido {
+            @PedidoMarketplace registrarEnvio(UUID pedidoId, String codigoRastreio);      // RN 2
+            @PedidoMarketplace confirmarRecebimento(UUID pedidoId);                        // RN 1 e RN 3
+        }
+        Service ConsultarPedidos {                                                         // consulta
+            List<@PedidoMarketplace> listar();
+            BigDecimal saldoDaCarteira();
+        }
+        // Padrao Template Method (RotinaDePrazo): CancelarPedidosSemEnvio (RN 2) e LiberarCustodiaPorTolerancia (RN 1)
+        Service ProcessarPrazosDosPedidos {
+            int cancelarPedidosSemEnvio(Instant agora);
+            int liberarCustodiaPorTolerancia(Instant agora);
+        }
+        // Padrao Strategy: PagamentoCartao, PagamentoPix e PagamentoSaldoCarteira, escolhidas aqui
+        Service FormasDePagamento { EstrategiaDePagamento para(@FormaPagamento forma); }
+        // Fornecedor do contexto de reputacao (porta FonteDePedidos)
+        Service PedidosParaReputacao { Optional<@PedidoMarketplace> buscarPedido(UUID pedidoId); }
+    }
+
     Aggregate PedidoMarketplace {
 
         Entity PedidoMarketplace {
             aggregateRoot
-            - @PedidoId                 pedidoId
-            - @OrigemPedido             origem                    // RN 1: proposta aceita ou compra direta
-            - @AnuncioId                anuncioId                 // RN 2: um pedido ativo por anuncio
-            - @JogoId                   jogoId                    // para o journal (F-16) e as estatisticas (F-17)
+            UUID                        id
+            - @OrigemPedido             origem                  // proposta aceita ou compra direta
+            UUID                        anuncioId               // um pedido ativo por anuncio
+            UUID                        jogoId
             String                      tituloAnuncio
-            - @PropostaId               propostaId                // so na origem PROPOSTA
-            String                      jogoOferecidoEmTroca      // proposta de TROCA: o item sai por R$ 0,00
-            - @UsuarioId                compradorId
-            - @UsuarioId                vendedorId
-            BigDecimal                  valorItem                 // preco do anuncio ou valor da proposta
+            UUID                        propostaId
+            String                      jogoOferecidoEmTroca
+            UUID                        compradorId
+            UUID                        vendedorId
+            BigDecimal                  valorItem
             - @OpcaoFrete               frete
-            BigDecimal                  valorFrete
-            BigDecimal                  total                     // RN 4: item + frete, duas casas
-            - @EnderecoEntrega          enderecoEntrega           // RN 3
-            - @TransacaoPagamento       pagamento                 // RN 5 e RN 7
+            BigDecimal                  total
+            - @EnderecoEntrega          endereco
+            - @TransacaoPagamento       pagamento               // RN 1: EM_CUSTODIA ate a conclusao
             - @StatusPedido             status
-            String                      codigoRastreio            // RN 8: 3 a 60 caracteres
-            DateTime                    criadoEm                  // = momento do pagamento
-            DateTime                    prazoEnvio                // RN 8: criadoEm + 3 dias uteis
-            DateTime                    enviadoEm                 // RN 7: inicio dos 7 dias de tolerancia
-            DateTime                    concluidoEm               // F-21: inicio do prazo de 15 dias para avaliar
-            DateTime                    canceladoEm
+            String                      codigoRastreio          // RN 2: ate 3 dias uteis (DIAS_UTEIS_PARA_ENVIO)
+            Instant                     criadoEm
+            Instant                     prazoEnvio
+            Instant                     enviadoEm
+            Instant                     concluidoEm
+            Instant                     canceladoEm
+
+            def @PedidoMarketplace registrarEnvio(UUID vendedorId, String codigoRastreio, Instant agora);
+            def @PedidoMarketplace confirmarRecebimento(UUID compradorId, Instant agora);  // RN 1
+            def @PedidoMarketplace concluirPorTolerancia(Instant agora);                   // RN 1: 7 dias do envio
+            def @PedidoMarketplace cancelarPorFaltaDeEnvio(Instant agora);                 // RN 2: reembolso
 
             Repository PedidoMarketplaceRepository {
                 @PedidoMarketplace salvar(@PedidoMarketplace pedido);
-                Optional<@PedidoMarketplace> buscarPorId(@PedidoId pedidoId);
-                Boolean existeAtivoParaAnuncio(@AnuncioId anuncioId);    // RN 2
-                List<@PedidoMarketplace> listarPorParticipante(@UsuarioId usuarioId);
-                List<@PedidoMarketplace> listarComPrazoDeEnvioVencido(DateTime agora);
-                List<@PedidoMarketplace> listarEnviadosAte(DateTime limite);
+                Optional<@PedidoMarketplace> buscarPorId(UUID id);
+                boolean existeAtivoParaAnuncio(UUID anuncioId);
+                List<@PedidoMarketplace> listarPorParticipante(UUID usuarioId);
+                List<@PedidoMarketplace> listarComPrazoDeEnvioVencido(Instant agora);
+                List<@PedidoMarketplace> listarEnviadosAte(Instant limite);
             }
         }
 
-        // RN 3: destinatario (3 a 80), CEP 00000-000, rua, numero, cidade e UF obrigatorios; complemento opcional.
         ValueObject EnderecoEntrega {
-            String destinatario
-            String cep
-            String rua
-            String numero
-            String complemento
-            String cidade
-            String uf
+            String  destinatario
+            String  cep
+            String  rua
+            String  numero
+            String  complemento
+            String  cidade
+            String  uf
         }
 
-        // RN 5: pagamento simulado, sem gateway real.
-        Entity TransacaoPagamento {
-            - @FormaPagamento           forma
-            BigDecimal                  valor
-            - @StatusPagamento          status                    // RN 7: EM_CUSTODIA ate a liberacao
-            String                      finalCartao               // cartao: so os 4 ultimos digitos sao guardados
-            DateTime                    pagoEm
-            DateTime                    liberadoEm
-            DateTime                    reembolsadoEm
+        ValueObject TransacaoPagamento {
+            - @FormaPagamento   forma
+            BigDecimal          valor
+            - @StatusPagamento  status
+            String              finalCartao
+            Instant             pagoEm
+            Instant             liberadoEm
+            Instant             reembolsadoEm
         }
 
-        // Dados do cartao ficticio: validados e descartados (o numero nunca e gravado).
         ValueObject CartaoSimulado {
-            String numero                                         // 13 a 19 digitos, valido pelo algoritmo de Luhn
-            String nomeImpresso
-            String validade                                       // MM/AA, nao vencida
-            String cvv                                            // 3 ou 4 digitos
+            String  numero
+            String  nomeImpresso
+            String  validade
+            String  cvv
         }
 
-        enum OrigemPedido   { PROPOSTA, COMPRA_DIRETA }
-        enum OpcaoFrete     { ENVIO_SEGURO, EXPRESSO }            // RN 4: R$ 18,90 e R$ 32,90
-        enum FormaPagamento { CARTAO, PIX, SALDO_CARTEIRA }
-        enum StatusPedido   { AGUARDANDO_ENVIO, ENVIADO, CONCLUIDO, CANCELADO }
+        enum OrigemPedido { PROPOSTA, COMPRA_DIRETA }
+        enum StatusPedido { AGUARDANDO_ENVIO, ENVIADO, CONCLUIDO, CANCELADO }
         enum StatusPagamento { EM_CUSTODIA, LIBERADO, REEMBOLSADO }
-        ValueObject PedidoId { String id }
+        enum FormaPagamento { CARTAO, PIX, SALDO_CARTEIRA }
+        enum OpcaoFrete { ENVIO_SEGURO, EXPRESSO }
 
-        Service CheckoutService {
-            // RN 1 a 6: valida a origem, calcula o total, cobra pela estrategia da forma escolhida e reserva o anuncio.
-            @PedidoMarketplace gerarPedido(@AnuncioId anuncioId, @PropostaId propostaId, @UsuarioId compradorId, @EnderecoEntrega endereco, @OpcaoFrete frete, @FormaPagamento forma, @CartaoSimulado cartao);
+        // Padrao Strategy: cobra e reembolsa conforme a forma de pagamento
+        Service EstrategiaDePagamento {
+            @TransacaoPagamento cobrar(UUID compradorId, BigDecimal total, @CartaoSimulado cartao, Instant agora);
+            void reembolsar(UUID compradorId, @TransacaoPagamento pagamento, Instant agora);
         }
 
-        Service EntregaPedidoService {
-            @PedidoMarketplace registrarEnvio(@PedidoId pedidoId, @UsuarioId vendedorId, String codigoRastreio);   // RN 8
-            @PedidoMarketplace confirmarRecebimento(@PedidoId pedidoId, @UsuarioId compradorId);                   // RN 10 e RN 11
-        }
+        Service CalendarioDiasUteis { Instant somarDiasUteis(Instant inicio, int dias); }
 
-        // Rotinas agendadas (de hora em hora; nos testes, chamadas direto com um "agora" fixo).
-        Service PrazosPedidoService {
-            Integer cancelarPedidosSemRastreio(DateTime agora);          // RN 9: reembolsa e o anuncio volta a ATIVO
-            Integer liberarCustodiaPorTolerancia(DateTime agora);        // RN 7: ENVIADO ha 7 dias -> CONCLUIDO
-        }
-
-        // RN 8: dias uteis de segunda a sexta, sem feriados.
-        Service CalendarioDiasUteis {
-            DateTime somarDiasUteis(DateTime inicio, Integer dias);
-        }
-
-        // Consulta: abas Compras, Vendas e Concluidos, do mais recente para o mais antigo.
-        Service ConsultaPedidosService {
-            List<@PedidoMarketplace> consultarPedidos(@UsuarioId usuarioId);
-            @PedidoMarketplace consultarPedido(@PedidoId pedidoId, @UsuarioId solicitante);   // so as partes
-        }
-
-        // RN 11: na conclusao, na mesma transacao, o anuncio passa a VENDIDO (AnuncioStatusAlterado, que a
-        // F-17 consome) e a compra vai para o journal do comprador (CompraConcluida, que a F-16 consome).
-        // O "estoque" e o proprio anuncio: cada anuncio e um item unico.
-        DomainEvent PedidoConcluidoEvent {
-            - @PedidoId     pedidoId
-            - @AnuncioId    anuncioId
-            - @JogoId       jogoId
-            - @UsuarioId    compradorId
-            - @UsuarioId    vendedorId
-            DateTime        concluidoEm
-        }
-
-        // Padrao Strategy (GoF): cada forma de pagamento e uma estrategia.
-        //  - PagamentoCartao: valida o cartao (RN 5) e aprova na hora; reembolso e um estorno simulado.
-        //  - PagamentoPix: simulado e aprovado na confirmacao do checkout; reembolso e uma devolucao simulada.
-        //  - PagamentoSaldoCarteira: debita a Carteira do comprador ("Saldo insuficiente na carteira" quando
-        //    nao cobre o total); reembolso devolve o valor a Carteira.
-        Service IFormaPagamentoStrategy {
-            @TransacaoPagamento cobrar(@UsuarioId compradorId, BigDecimal total, @CartaoSimulado cartao, DateTime agora);
-            void reembolsar(@UsuarioId compradorId, @TransacaoPagamento pagamento, DateTime agora);
-        }
-
-        // Padrao Template Method (GoF): RotinaDePrazo.executar() e final e fixa o esqueleto das rotinas
-        // agendadas: busca os vencidos, trata cada um na propria transacao e registra a falha sem parar as
-        // demais. Subclasses: ExpirarReservasVencidas (F-19 RN 10), CancelarPedidosSemEnvio (RN 9) e
-        // LiberarCustodiaPorTolerancia (RN 7).
-        Service RotinaDePrazo {
-            Integer executar(DateTime agora);
+        // RN 3: consumido pela timeline do comprador (F-16). No codigo fica em dominio.journal.eventos.
+        DomainEvent CompraConcluida {
+            UUID        compradorId
+            UUID        jogoId
+            String      pedidoId
+            Instant     concluidaEm
         }
     }
 
-    // RN 6: criada na primeira transacao do usuario, com saldo inicial de simulacao de R$ 500,00.
     Aggregate Carteira {
 
+        // Criada automaticamente na primeira transacao; recebe os valores liberados ao vendedor
         Entity Carteira {
             aggregateRoot
-            - @UsuarioId    donoId                                // uma carteira por usuario
-            BigDecimal      saldo                                 // nunca negativo
-            DateTime        criadaEm
-            DateTime        atualizadaEm
+            UUID            donoId
+            BigDecimal      saldo
+            Instant         criadaEm
+            Instant         atualizadaEm
+
+            def @Carteira creditar(BigDecimal valor, Instant agora);
+            def @Carteira debitar(BigDecimal valor, Instant agora);
 
             Repository CarteiraRepository {
                 @Carteira salvar(@Carteira carteira);
-                Optional<@Carteira> buscarPorDono(@UsuarioId donoId);   // com trava de linha ao debitar ou creditar
+                Optional<@Carteira> buscarPorDono(UUID donoId);
+                Optional<@Carteira> buscarPorDonoParaAtualizar(UUID donoId);
             }
         }
-
-        Service CarteiraService {
-            BigDecimal consultarSaldo(@UsuarioId donoId);         // R$ 500,00 se ainda nao existir
-            void debitar(@UsuarioId donoId, BigDecimal valor);
-            void creditar(@UsuarioId donoId, BigDecimal valor);   // RN 7: liberacao ao vendedor; reembolso
-        }
-
     }
 }
 
 
+// =============================================================================
+// REPUTACAO - pacote marketplace.reputacao (F-21)
+// =============================================================================
 BoundedContext ContextoReputacao implements MarketplaceSubdomain {
     type = FEATURE
 
-    // F-21 Sistema de reputacao e avaliacoes de vendedores e compradores
+    Application {
+        Service AvaliarNegociacao { @AvaliacaoMarketplace executar(UUID pedidoId, int estrelas, Set<String> tags, String comentario); }   // RN 1, 2 e 3
+        Service ConsultarReputacao { @ReputacaoUsuario perfil(UUID usuarioId); }                                                          // consulta
+    }
+
     Aggregate AvaliacaoMarketplace {
 
         Entity AvaliacaoMarketplace {
             aggregateRoot
-            - @AvaliacaoMarketplaceId       avaliacaoId
-            - @PedidoId                     pedidoId              // RN 1: pedido CONCLUIDO entre as partes
-            - @UsuarioId                    avaliadorId           // RN 2: uma por parte e pedido
-            - @UsuarioId                    avaliadoId
-            - @PapelNaNegociacao            papelAvaliado
-            Integer                         estrelas              // 1 a 5
-            - List<@TagComportamento>       tags
-            String                          comentario
-            DateTime                        criadaEm              // RN 2: ate 15 dias apos a entrega
+            UUID                        id
+            UUID                        pedidoId            // RN 1: pedido CONCLUIDO entre as duas partes
+            UUID                        avaliadorId         // RN 2: uma por parte e pedido
+            UUID                        avaliadoId
+            - @PapelNaNegociacao        papelAvaliado
+            int                         estrelas            // 1 a 5
+            Set<String>                 tags                // TagComportamento
+            String                      comentario
+            Instant                     criadaEm            // RN 2: ate 15 dias da entrega (PRAZO_PARA_AVALIAR)
 
-            Repository IAvaliacaoMarketplaceRepository {
+            Repository AvaliacaoMarketplaceRepository {
                 @AvaliacaoMarketplace salvar(@AvaliacaoMarketplace avaliacao);
-                Boolean existePorPedidoEAvaliador(@PedidoId pedidoId, @UsuarioId avaliadorId);
-                List<@AvaliacaoMarketplace> listarRecebidas(@UsuarioId avaliadoId);
+                boolean existePorPedidoEAvaliador(UUID pedidoId, UUID avaliadorId);
+                List<@AvaliacaoMarketplace> listarRecebidas(UUID usuarioId);
             }
         }
 
         enum PapelNaNegociacao { COMPRADOR, VENDEDOR }
-        enum TagComportamento  { ENVIO_RAPIDO, PRODUTO_COMO_DESCRITO, BOM_COMUNICADOR, PAGAMENTO_RAPIDO }
-        ValueObject AvaliacaoMarketplaceId { String id }
+        enum TagComportamento { ENVIO_RAPIDO, PRODUTO_COMO_DESCRITO, BOM_COMUNICADOR, PAGAMENTO_RAPIDO }
 
-        Service AvaliacaoNegociacaoService {
-            @AvaliacaoMarketplace avaliar(@PedidoId pedidoId, @UsuarioId avaliadorId, Integer estrelas, List<@TagComportamento> tags, String comentario);
+        // ACL sobre os pedidos
+        ValueObject PedidoAvaliavel {
+            UUID        pedidoId
+            UUID        compradorId
+            UUID        vendedorId
+            boolean     concluido
+            Instant     entregaConfirmadaEm
         }
 
-        // Porta ACL para o ContextoPedidos.
-        Service IPedidoConcluidoGateway {
-            Boolean existeConcluidoEntre(@PedidoId pedidoId, @UsuarioId avaliadorId, @UsuarioId avaliadoId);
-            DateTime obterDataEntrega(@PedidoId pedidoId);
-        }
+        Service FonteDePedidos { Optional<@PedidoAvaliavel> buscarPedido(UUID pedidoId); }
 
-        DomainEvent AvaliacaoMarketplaceCriadaEvent {
-            - @AvaliacaoMarketplaceId   avaliacaoId
-            - @UsuarioId                avaliadoId
-            Integer                     estrelas
+        DomainEvent AvaliacaoMarketplaceCriada {
+            UUID    avaliacaoId
+            UUID    pedidoId
+            UUID    avaliadoId
+            int     estrelas
         }
     }
 
     Aggregate ReputacaoUsuario {
 
+        // RN 3: media e negociacoes bem-sucedidas atualizadas a cada avaliacao
         Entity ReputacaoUsuario {
             aggregateRoot
-            - @ReputacaoId  reputacaoId
-            - @UsuarioId    usuarioId
-            BigDecimal      notaMedia                             // RN 3: recalculada a cada avaliacao
-            Integer         totalAvaliacoes
-            Integer         negociacoesBemSucedidas               // RN 3: incrementado a cada avaliacao
-            DateTime        atualizadaEm
+            UUID        usuarioId
+            int         somaEstrelas
+            int         totalAvaliacoes
+            int         negociacoesBemSucedidas
+            Instant     atualizadaEm
 
-            Repository IReputacaoRepository {
+            def @ReputacaoUsuario registrarAvaliacao(int estrelas, Instant agora);
+            def BigDecimal notaMedia();
+
+            Repository ReputacaoUsuarioRepository {
                 @ReputacaoUsuario salvar(@ReputacaoUsuario reputacao);
-                Optional<@ReputacaoUsuario> buscarPorUsuario(@UsuarioId usuarioId);
+                Optional<@ReputacaoUsuario> buscarPorUsuario(UUID usuarioId);
+                Optional<@ReputacaoUsuario> buscarPorUsuarioParaAtualizar(UUID usuarioId);
             }
-        }
-
-        ValueObject ReputacaoId { String id }
-
-        Service RecalculoReputacaoService {
-            @ReputacaoUsuario recalcular(@UsuarioId usuarioId, Integer novasEstrelas);
-            @ReputacaoUsuario consultar(@UsuarioId usuarioId);
         }
     }
 }
 
 
 // =============================================================================
-// NOTIFICACAO (generico)
+// NOTIFICACAO - pacote notificacao (apoio da F-12 e da F-14)
 // =============================================================================
 BoundedContext ContextoNotificacao implements NotificacaoSubdomain {
-    type = APPLICATION
+    type = FEATURE
+
+    Application {
+        Service DespacharNotificacao { void enviar(UUID destinatarioId, @TipoNotificacao tipo, String titulo, String mensagem, String contextoOrigem); }
+        Service ConsultarNotificacoes {
+            List<@Notificacao> listar();
+            @Notificacao marcarLida(UUID notificacaoId);
+        }
+    }
 
     Aggregate Notificacao {
 
         Entity Notificacao {
             aggregateRoot
-            - @NotificacaoId        notificacaoId
-            - @UsuarioId            destinatarioId
-            - @TipoNotificacao      tipo
-            String                  titulo
-            String                  mensagem
-            String                  contextoOrigem
-            - @StatusNotificacao    status
-            DateTime                geradaEm
-            DateTime                lidaEm
+            UUID                id
+            UUID                destinatarioId
+            - @TipoNotificacao  tipo
+            String              titulo
+            String              mensagem
+            String              contextoOrigem
+            Instant             geradaEm
+            Instant             lidaEm
 
-            Repository INotificacaoRepository {
+            def @Notificacao marcarLida(Instant agora);
+
+            Repository NotificacaoRepository {
                 @Notificacao salvar(@Notificacao notificacao);
-                List<@Notificacao> listarPorDestinatario(@UsuarioId destinatarioId);
+                Optional<@Notificacao> buscar(UUID id);
+                List<@Notificacao> listarPorUsuario(UUID usuarioId);
+                boolean existePorOrigem(String contextoOrigem);
             }
         }
 
-        enum TipoNotificacao   { LANCAMENTO_PROXIMO, LANCAMENTO_ADIADO, ADVERTENCIA }
-        enum StatusNotificacao { PENDENTE, ENVIADA, LIDA }
-        ValueObject NotificacaoId { String id }
-
-        Service DespachoNotificacaoService {
-            @Notificacao despachar(@UsuarioId destinatarioId, @TipoNotificacao tipo, String titulo, String mensagem);
-            void marcarComoLida(@NotificacaoId notificacaoId, @UsuarioId destinatarioId);
-        }
+        enum TipoNotificacao { LANCAMENTO_PROXIMO, LANCAMENTO_ADIADO, ADVERTENCIA, MODERACAO }
     }
 }
 
 
 // =============================================================================
-// Mapa de contextos: upstream (U) -> downstream (D).
-// OHS = Open Host Service, PL = Published Language, CF = Conformist,
-// ACL = Anti-Corruption Layer, P = Partnership.
+// CONTEXT MAP
+// As relacoes seguem as dependencias reais entre os pacotes (imports e portas implementadas na
+// infraestrutura). O pacote "compartilhado" (excecoes de dominio, Pagina, PublicadorDeEventos e
+// IConteudoExibivel) e codigo tecnico comum a todos os contextos; o unico Shared Kernel de dominio e
+// o contrato de exibicao IConteudoExibivel/ConteudoOriginal, usado pelos Decorators do journal (F-15)
+// e da moderacao (F-14).
 // =============================================================================
 ContextMap GameTrackerContextMap {
     type = SYSTEM_LANDSCAPE
-    state = TO_BE
-
+    state = AS_IS
     contains ContextoIdentidadeUsuario
     contains ContextoCatalogoJogos
     contains ContextoLancamentos
@@ -1843,7 +1758,7 @@ ContextMap GameTrackerContextMap {
     contains ContextoReputacao
     contains ContextoNotificacao
 
-    // Identidade alimenta os contextos que dependem de propriedade e papeis.
+    // Identidade alimenta os contextos que dependem de propriedade e papeis (VerificadorDeAcesso).
     ContextoIdentidadeUsuario [U,OHS,PL]->[D,CF] ContextoCatalogoJogos
     ContextoIdentidadeUsuario [U,OHS,PL]->[D,CF] ContextoLancamentos
     ContextoIdentidadeUsuario [U,OHS,PL]->[D,CF] ContextoAvaliacao
@@ -1853,54 +1768,71 @@ ContextMap GameTrackerContextMap {
     ContextoIdentidadeUsuario [U,OHS,PL]->[D,CF] ContextoConclusoes
     ContextoIdentidadeUsuario [U,OHS,PL]->[D,CF] ContextoSimilaridade
     ContextoIdentidadeUsuario [U,OHS,PL]->[D,CF] ContextoDiarioJogatina
-    ContextoIdentidadeUsuario [U,OHS,PL]->[D,ACL] ContextoForum
-    ContextoIdentidadeUsuario [U,OHS,PL]->[D,ACL] ContextoModeracao
+    ContextoIdentidadeUsuario [U,OHS,PL]->[D,CF] ContextoForum
+    ContextoIdentidadeUsuario [U,OHS,PL]->[D,CF] ContextoModeracao
     ContextoIdentidadeUsuario [U,OHS,PL]->[D,CF] ContextoAnuncios
     ContextoIdentidadeUsuario [U,OHS,PL]->[D,CF] ContextoNegociacao
     ContextoIdentidadeUsuario [U,OHS,PL]->[D,CF] ContextoPedidos
     ContextoIdentidadeUsuario [U,OHS,PL]->[D,CF] ContextoReputacao
     ContextoIdentidadeUsuario [U,OHS,PL]->[D,CF] ContextoNotificacao
+    // F-01 RN 2: a identidade so vincula o desenvolvedor a uma desenvolvedora ativa (VincularDesenvolvedora).
+    ContextoCatalogoJogos [U,OHS]->[D,CF] ContextoIdentidadeUsuario
 
-    // O catalogo e a referencia de jogos para os demais contextos.
-    ContextoCatalogoJogos [U,OHS,PL]->[D,CF] ContextoLancamentos
+    // O catalogo e a referencia de jogos. Ele nao depende de quem o referencia: a F-01 RN 3 usa a
+    // porta VinculosDoJogo, implementada na infraestrutura (regra do ArquiteturaTest).
+    ContextoCatalogoJogos [U,OHS,PL]->[D,CF] ContextoLancamentos       // eventos JogoDesativado e DataJogoAlterada
     ContextoCatalogoJogos [U,OHS,PL]->[D,CF] ContextoAvaliacao
     ContextoCatalogoJogos [U,OHS,PL]->[D,CF] ContextoListasPersonalizadas
     ContextoCatalogoJogos [U,OHS,PL]->[D,CF] ContextoWishlist
-    ContextoCatalogoJogos [U,OHS,PL]->[D,CF] ContextoPerfilJogador
+    ContextoCatalogoJogos [U,OHS,PL]->[D,ACL] ContextoPerfilJogador    // porta CatalogoDeJogos
     ContextoCatalogoJogos [U,OHS,PL]->[D,CF] ContextoConclusoes
     ContextoCatalogoJogos [U,OHS,PL]->[D,CF] ContextoDiarioJogatina
     ContextoCatalogoJogos [U,OHS,PL]->[D,CF] ContextoForum
-    ContextoCatalogoJogos [U,OHS,PL]->[D,ACL] ContextoSimilaridade
+    ContextoCatalogoJogos [U,OHS,PL]->[D,ACL] ContextoSimilaridade     // porta PerfilJogoGateway
     ContextoCatalogoJogos [U,OHS,PL]->[D,CF] ContextoAnuncios
-    ContextoCatalogoJogos [U,OHS,PL]->[D,CF] ContextoPedidos
-    ContextoCatalogoJogos [U,OHS,PL]->[D,CF] ContextoEstatisticas   // F-17: uma ficha de estatisticas por jogo
+    ContextoCatalogoJogos [U,OHS,PL]->[D,CF] ContextoEstatisticas
 
-    // F-01 RN 3: a verificacao de vinculos antes da exclusao (reviews, journal, listas) e feita
-    // pela porta IVinculosJogoGateway, implementada na camada de aplicacao para nao criar ciclo
-    // de dependencia entre o catalogo e seus consumidores.
-
-    // Eventos de dominio consumidos pelos observadores da F-17 (estatisticas).
+    // F-17: eventos consumidos pelo ObservadorEstatisticaJogo (linguagem publicada MetricasDoJogoAlteradas).
     ContextoAvaliacao [U,PL]->[D,CF] ContextoEstatisticas
     ContextoConclusoes [U,PL]->[D,CF] ContextoEstatisticas
     ContextoWishlist [U,PL]->[D,CF] ContextoEstatisticas
-    ContextoPedidos [U,PL]->[D,CF] ContextoEstatisticas
+    ContextoAnuncios [U,PL]->[D,CF] ContextoEstatisticas               // AnuncioStatusAlterado (VENDIDO)
+    // F-10: filtro dos similares pela avaliacao da comunidade.
+    ContextoEstatisticas [U,OHS]->[D,CF] ContextoSimilaridade
+    // Busca global (BuscarNoGameTracker) le as listas publicas.
+    ContextoListasPersonalizadas [U,OHS]->[D,CF] ContextoSimilaridade
 
-    // Eventos de dominio consumidos pelo observador da F-16 (timeline do journal).
+    // F-16: eventos consumidos pelo ObservadorEventosPlataforma, na mesma transacao.
     ContextoAvaliacao [U,PL]->[D,CF] ContextoDiarioJogatina
     ContextoConclusoes [U,PL]->[D,CF] ContextoDiarioJogatina
     ContextoPedidos [U,PL]->[D,CF] ContextoDiarioJogatina
+    // F-15 RN 4: entrada manual so com jogo da biblioteca.
+    ContextoPerfilJogador [U,OHS]->[D,CF] ContextoDiarioJogatina
 
-    // Estatisticas alimentam o filtro por avaliacao da comunidade nas sugestoes (F-10).
-    ContextoEstatisticas [U,OHS]->[D,CF] ContextoSimilaridade
+    // Biblioteca do jogador: o zerado entra na biblioteca (F-08 RN 4) e o perfil mostra os zerados.
+    ContextoPerfilJogador [P]<->[P] ContextoConclusoes
+    // Resumo da biblioteca (contador da wishlist no menu).
+    ContextoWishlist [U,OHS]->[D,CF] ContextoPerfilJogador
 
-    // Moderacao atua sobre o conteudo do forum (F-14).
+    // F-14: a moderacao le o conteudo dos outros contextos pela porta ConteudosModeraveis (ACL) e publica o
+    // estado publico (ConsultarEstadoPublico) para quem exibe conteudo moderavel.
     ContextoForum [U,OHS]->[D,ACL] ContextoModeracao
+    ContextoModeracao [U,OHS]->[D,CF] ContextoForum
+    ContextoModeracao [U,OHS]->[D,CF] ContextoAvaliacao
+    ContextoModeracao [U,OHS]->[D,CF] ContextoListasPersonalizadas
+    ContextoModeracao [U,OHS]->[D,CF] ContextoPerfilJogador
+    ContextoModeracao [U,OHS]->[D,CF] ContextoDiarioJogatina
+    ContextoModeracao [U,OHS]->[D,CF] ContextoNegociacao
+    ContextoModeracao [U,OHS]->[D,CF] ContextoPedidos
+    ContextoModeracao [U,OHS]->[D,CF] ContextoReputacao
+    // Padrao Decorator: contrato de exibicao compartilhado (IConteudoExibivel, ConteudoOriginal).
+    ContextoDiarioJogatina [SK]<->[SK] ContextoModeracao
 
     // Fluxo do marketplace: anuncio -> negociacao -> pedido -> reputacao.
-    ContextoAnuncios [U,OHS]->[D,ACL] ContextoNegociacao
-    ContextoNegociacao [U,PL]->[D,CF] ContextoPedidos
-    ContextoAnuncios [U,OHS]->[D,ACL] ContextoPedidos      // F-20: compra direta, reserva e VENDIDO pelo ciclo de vida do anuncio
-    ContextoPedidos [U,OHS]->[D,ACL] ContextoReputacao
+    ContextoAnuncios [U,OHS]->[D,ACL] ContextoNegociacao                // porta AnunciosDaNegociacao
+    ContextoAnuncios [U,OHS]->[D,ACL] ContextoPedidos                   // compra direta, reserva e VENDIDO
+    ContextoNegociacao [S]->[C] ContextoPedidos                         // ReservasDaNegociacao: proposta aceita vira pedido
+    ContextoPedidos [U,OHS]->[D,ACL] ContextoReputacao                  // porta FonteDePedidos
 
     // Notificacoes geradas por outros contextos (o marketplace nao gera notificacoes: o chat mostra as nao lidas).
     ContextoLancamentos [U,PL]->[D,CF] ContextoNotificacao

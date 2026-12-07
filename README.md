@@ -47,10 +47,10 @@ numeração interna de 1 a 18, mostrada na coluna "Nº grupo".
 | ContextoEstatisticas | `avaliacao.estatisticas` | F-17 Estatísticas da comunidade | 14 | Davi | ✅ |
 | ContextoListasPersonalizadas | `biblioteca.listas` | F-04 Listas personalizadas | 3 | Lavínia | ✅ |
 | ContextoWishlist | `wishlist` | F-06 Wishlist | 4 | Caio | ✅ |
-| ContextoPerfilJogador | `biblioteca` e `identidade` | F-07 Currently Playing | 5 | Caio | ✅ |
+| ContextoPerfilJogador | `biblioteca`, `biblioteca.acervo` e `identidade` | F-07 Currently Playing | 5 | Caio | ✅ |
 | ContextoPerfilJogador | `biblioteca.perfil` e `identidade` | F-08 Favoritos e perfil público | 6 | Bruno | ✅ |
 | ContextoConclusoes | `biblioteca.conclusoes` | F-11 Registros de "zerado" | 8 | Bruno | ✅ |
-| ContextoSimilaridade | `descoberta.similaridade` | F-10 Similares e feedback | 7 | Lavínia | ✅ |
+| ContextoSimilaridade | `descoberta.similaridade` e `descoberta` (busca global) | F-10 Similares e feedback | 7 | Lavínia | ✅ |
 | ContextoDiarioJogatina | `journal` | F-15 Journal manual | 12 | Bruno | ✅ |
 | ContextoDiarioJogatina | `journal` | F-16 Timeline automática | 13 | Davi | ✅ |
 | ContextoForum | `forum` | F-13 Fórum | 10 | Henrique | ✅ |
@@ -166,7 +166,7 @@ forma consistente em todos os agregados.
 | Nível | Onde aparece |
 |---|---|
 | **Preliminar**: linguagem onipresente | Glossário em [descricao_do_dominio.md](entregaveis/dominio/descricao_do_dominio.md). Código, mensagens de erro e cenários em português, com os termos do glossário (`AnuncioMarketplace`, `PropostaNegociacao`, `Custódia`, `RegistroDeConclusao`...). |
-| **Estratégico**: subdomínios, contextos e mapa | [game_tracker.cml](entregaveis/cml/game_tracker.cml): 9 subdomínios, 18 bounded contexts e o Context Map (U/D, OHS/PL, ACL e Conformist). Cada contexto vira um pacote (tabela acima). Exemplos de ACL no código: `PerfilJogoGateway` (similaridade sobre o catálogo) e `AnunciosDaNegociacao` (negociação sobre os anúncios). O CML abre sem erros no Context Mapper 6.12. |
+| **Estratégico**: subdomínios, contextos e mapa | [game_tracker.cml](entregaveis/cml/game_tracker.cml): 9 subdomínios, 18 bounded contexts e o Context Map (U/D, OHS/PL, ACL, Conformist, Customer/Supplier, Partnership e Shared Kernel), com as relações tiradas das dependências reais entre os pacotes. Cada contexto vira um pacote (tabela acima), e os agregados, entidades, value objects, enums, eventos e casos de uso do CML têm os mesmos nomes das classes Java (o Context Mapper só exige o sufixo `Repository`, que no código é `Repositorio`). Exemplos de ACL no código: `PerfilJogoGateway` (similaridade sobre o catálogo) e `AnunciosDaNegociacao` (negociação sobre os anúncios). O CML abre sem erros nem avisos no Context Mapper 6.12. |
 | **Tático**: agregados, VOs, eventos, repositórios | `backend/.../dominio/**`: agregados imutáveis com regras nos métodos (`ConversaChat`, `PedidoMarketplace`, `Review`...), objetos de valor (`EnderecoEntrega`, `CartaoSimulado`, `NotaAvaliacao`), eventos de domínio (`CompraConcluida`, `ReviewPublicada`, `AnuncioStatusAlterado`) e repositórios como interfaces. |
 | **Operacional**: casos de uso e arquitetura | `backend/.../aplicacao/**`: um caso de uso por fluxo (`GerarPedido`, `IniciarConversa`, `PublicarReview`...), orquestrando o domínio, com as camadas verificadas pelo ArchUnit. |
 

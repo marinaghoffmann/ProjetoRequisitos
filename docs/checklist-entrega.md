@@ -12,7 +12,7 @@ Atualizado em 06/12/2026, na `main`. Legenda: ✅ cumprido · 🟡 parcial · �
 | 3a | Descrição do domínio com a linguagem onipresente | ✅ | `entregaveis/dominio/descricao_do_dominio.md` e o `.pdf` regerado dele em 06/12 (markdown-it + Chrome headless). Glossário alinhado ao código (base externa Steam, imagens do fórum, médias da F-17 e exclusão lógica de desenvolvedora). |
 | 3b | Mapa de histórias do usuário | ✅ | `entregaveis/mapa/` |
 | 3c | Protótipos de alta fidelidade | ✅ | Publicado em https://pearl-spent-94260914.figma.site/ (sem login); links e as 27 telas em `entregaveis/prototipo/prototipo.md` |
-| 3d | Modelo dos subdomínios no Context Mapper (`.cml`) | ✅ | `entregaveis/cml/game_tracker.cml`: 0 erros e 0 avisos no servidor de linguagem do Context Mapper 6.12 (só 5 sugestões informativas de Value Object). Corrigidos 3 repositórios da F-14 declarados fora da entidade raiz. |
+| 3d | Modelo dos subdomínios no Context Mapper (`.cml`) | ✅ | `entregaveis/cml/game_tracker.cml`: 0 erros e 0 avisos no Context Mapper 6.12. Em 06/12, nomes alinhados às classes do código (275 elementos, todos com classe correspondente) e Context Map refeito a partir das dependências reais entre os pacotes. |
 | 3e | Cenários de teste BDD | ✅ | 21 `.feature` em `backend/src/test/resources/features/`: 277 cenários, nenhum `@pendente` |
 | 3f | Automação dos cenários com Cucumber | ✅ | `backend/src/test/java/.../bdd/` (`PassosXxx`, com os novos `PassosWishlist` e `PassosCurrentlyPlaying`): os 277 cenários executam e passam. Relatório em `backend/target/cucumber-relatorio.html` |
 | 4 | DDD preliminar, estratégico, tático e operacional; arquitetura limpa | ✅ | Seção "DDD nos quatro níveis" do README; `ArquiteturaTest` com 7 regras, incluindo a aplicação inteira sem Spring |
