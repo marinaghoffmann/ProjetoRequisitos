@@ -62,101 +62,101 @@ O ecossistema **Game Tracker** organiza-se em torno do registro da jornada do Jo
 
 ## Glossário da Linguagem Onipresente
 
-| Termo do Negócio | Significado / Contexto dentro do Sistema |
-|---|---|
-| **Jogador** | Usuário registrado da plataforma. Avalia jogos, organiza sua biblioteca, mantém o Journal, participa do fórum, negocia no Marketplace e possui um Perfil Público. No código: `Usuario` com o papel `COMUM`. |
-| **Desenvolvedor (Criador de Jogos)** | Papel de usuário vinculado a um Perfil de Desenvolvedora ativo. Pode cadastrar jogos manualmente no Catálogo e manter o perfil institucional do estúdio. |
-| **Administrador** | Papel de gestão. Edita metadados e remove jogos e Desenvolvedoras, gerencia Lançamentos Futuros, cria Similaridades Manuais e acessa a Central de Moderação. |
-| **Moderador** | Papel que acessa a Central de Moderação para analisar Denúncias e aplicar Ações Moderativas no fórum e nos comentários. |
-| **Comprador / Vendedor** | Papéis contextuais que um Jogador assume em uma negociação do Marketplace. Não são perfis fixos: o mesmo Jogador pode vender um jogo e comprar outro. |
-| **Perfil Público** | Página do Jogador com Biografia, Capa de Perfil, Favoritos, jogos em Currently Playing e Entradas públicas do Journal. |
-| **Biografia** | Texto de apresentação do Perfil Público, limitado a 500 caracteres. |
-| **Capa de Perfil** | Imagem de destaque do Perfil Público. A URL só é aceita com extensão .png, .jpg ou .webp. |
-| **Jogo** | Título do Catálogo. Entidade central do sistema, em torno da qual se organizam Reviews, Listas, Wishlist, Journal, conclusões, Tópicos e Anúncios. |
-| **Catálogo** | Conjunto de jogos armazenados localmente, alimentado pela Base Externa ou pelo cadastro manual de Criadores. |
-| **Base Externa de Jogos** | Catálogo público de terceiros de onde o sistema importa metadados (título, resumo, capa, capturas, data de lançamento). No Game Tracker é a loja Steam, identificada pelo Identificador Externo (o *appid*). A importação nunca duplica: um identificador já existente vira atualização (F-01 RN 1). |
-| **Identificador Externo** | Código do jogo na Base Externa. Se já existe no banco local, a importação atualiza o registro em vez de inserir outro. |
-| **Origem do Cadastro** | Indica como o jogo entrou no Catálogo: API (Base Externa) ou Manual/Criador. |
-| **Status de Ativação** | Estado do jogo ou da Desenvolvedora no Catálogo: Ativo ou Inativo (excluído logicamente). |
-| **Desenvolvedora** | Estúdio ou desenvolvedor independente responsável por jogos, com Perfil Institucional (biografia, site, redes e país). |
-| **Gênero** | Classificação temática do jogo (RPG, Aventura, Estratégia etc.), usada em filtros e no cálculo de Similaridade. Só pode ser excluída quando nenhum jogo a utiliza. |
-| **Plataforma** | Sistema em que o jogo pode ser jogado (PC, console, mobile), usada em filtros e no Registro de Conclusão. |
-| **Exclusão Lógica (Soft Delete)** | Remoção que marca o registro como inativo ou oculto sem apagá-lo do banco, preservando os dados vinculados. |
-| **Review** | Avaliação de um jogo feita por um Jogador, com Nota Geral, Notas por Categoria e texto. Existe no máximo uma por Jogador e jogo. |
-| **Nota Geral** | Nota de 1 a 5 que resume a opinião do Jogador sobre o jogo. |
-| **Nota por Categoria** | Nota atribuída a cada categoria da Review: Gráficos, Som, Jogabilidade, Diversão e Inovação. É removida em cascata com a Review. |
-| **Estatística do Jogo** | Registro agregado com médias da comunidade, total de conclusões, presença em Wishlists e volume de negociações de um jogo. |
-| **Estatísticas Públicas** | Ficha de métricas exibida na página do jogo. Só é liberada quando há pelo menos 3 Reviews ativas. |
-| **Lista Personalizada** | Coleção temática de jogos criada pelo Jogador, com título único por usuário e no máximo 100 jogos. |
-| **Item da Lista** | Vínculo entre um jogo e uma Lista, com Nota Explicativa opcional. Um jogo aparece uma única vez por Lista. |
-| **Nota Explicativa** | Texto curto que justifica a presença de um jogo em uma Lista. |
-| **Wishlist** | Lista oficial de desejos do Jogador. Existe exatamente uma por conta e é criada automaticamente na primeira adição. |
-| **Prioridade** | Nível de interesse em um jogo da Wishlist: Alta, Média (padrão) ou Baixa. Define a ordem de exibição. |
-| **Currently Playing** | Destaque do perfil com os jogos que o Jogador está jogando agora, limitado a 5 simultâneos. No código: `JogandoAgora`. |
-| **Progresso** | Estágio de avanço em um jogo de Currently Playing: "No início", "Na metade" ou "Perto do fim". |
-| **Biblioteca** | Conjunto dos jogos do Catálogo que o Jogador declara ter. Ele adiciona e remove jogos pelo perfil; marcar Currently Playing ou registrar um Zerado também adiciona o jogo. Favoritos e Entradas manuais do Journal só usam jogos da Biblioteca. No código: `ItemBiblioteca`. |
-| **Favorito** | Jogo da Biblioteca fixado no Perfil Público como um dos preferidos do Jogador. |
-| **Slot** | Posição de 1 a 4 ocupada por um Favorito. Um jogo nunca ocupa dois Slots. |
-| **Registro de Conclusão ("Zerado")** | Registro de que o Jogador terminou um jogo, com data, Plataforma, horas jogadas e marcação de Platina. |
-| **Platina (100%)** | Marcação de conclusão completa de um jogo. Só é aceita quando a conclusão principal está ativa. |
-| **Contador de Conclusões** | Total de vezes que um Jogador zerou um jogo. Aumenta a cada novo registro e diminui a cada exclusão. |
-| **Lançamento Futuro** | Jogo ainda não lançado, com Data Prevista de Lançamento posterior à data atual. Passa a "Lançado" quando a data confirmada chega. |
-| **Tipo de Data de Lançamento** | Confirmada (data oficial: muda o status para "Lançado" e dispara os alertas) ou Estimada (previsão exibida na agenda, sem alerta nem mudança de status até ser confirmada). |
-| **Interesse em Lançamento** | Marcação "Quero jogar no lançamento" feita pelo Jogador; pode ser ativada e desativada a qualquer momento. |
-| **Notificação de Lançamento** | Alerta agendado no banco para ser disparado 24 horas antes do lançamento aos Jogadores interessados. |
-| **Histórico de Alterações de Cronograma** | Registro de cada mudança na Data Prevista de Lançamento, usado para avisar os interessados. |
-| **Similaridade** | Relação bidirecional entre dois jogos calculada por gêneros, tags e estúdio. Nunca liga um jogo a ele mesmo. |
-| **Grau de Relevância** | Pontuação de uma Similaridade, usada para ordenar as sugestões. É rebaixado quando o par ultrapassa 15 Feedbacks negativos. |
-| **Feedback de Sugestão** | Avaliação de relevância de uma sugestão ("Útil" ou "Não relevante"). Um por Jogador e por par de jogos. |
-| **Similaridade Manual (Override)** | Conexão de similaridade criada ou removida por um Administrador, que prevalece sobre o cálculo automático. |
-| **Journal** | Diário de bordo pessoal do Jogador, com Entradas manuais e automáticas. |
-| **Entrada de Journal** | Registro do Journal com texto, data da sessão, jogo opcional, Tags, Anexos e indicação de Spoiler. |
-| **Anexo de Journal** | Imagem vinculada a uma Entrada. Cada Entrada aceita no máximo 3. |
-| **Revisão de Journal** | Versão imutável e numerada do texto de uma Entrada manual (título, texto, jogo, data, Tags e Spoiler), visível só para o dono. Restaurar uma Revisão gera uma nova, sem recuperar Anexos excluídos. No código: `RevisaoJournal`. |
-| **Spoiler** | Marcação de uma Entrada que revela partes da história; o texto fica mascarado até o leitor clicar para exibi-lo. |
-| **Tipo de Origem** | Indica se a Entrada foi escrita pelo Jogador (MANUAL) ou gerada pelo sistema (AUTOMATICO). |
-| **Evento de Plataforma** | Fato relevante publicado por outra funcionalidade (Review publicada, jogo zerado, compra concluída) que gera uma Entrada Automática. |
-| **Entrada Automática** | Entrada criada pelo sistema a partir de um Evento de Plataforma. Seu texto principal não pode ser editado pelo Jogador. |
-| **Timeline** | Linha do tempo unificada do Jogador, com Entradas manuais e automáticas em ordem cronológica. |
-| **Tópico** | Discussão do fórum, geral ou atrelada a um jogo, com Status Aberto, Resolvido ou Encerrado. |
-| **Resposta** | Mensagem publicada dentro de um Tópico, podendo responder a outra Resposta (encadeamento). |
-| **Tópico Encerrado** | Tópico que não aceita novas Respostas, edições nem exclusões por usuários comuns. |
-| **Janela de Edição** | Prazo de 48 horas após a publicação dentro do qual o autor pode editar um Tópico ou uma Resposta. |
-| **Imagem do Fórum** | Arquivo anexado a um Tópico ou Resposta. Aceita PNG, JPG ou WEBP de até 5 MB, conferidos pelo conteúdo do arquivo e não só pela extensão. Some das consultas públicas quando a postagem é ocultada ou removida pela moderação (F-14). |
-| **Contador de Respostas / Data da Última Atividade** | Indicadores do Tópico atualizados a cada criação, edição ou exclusão de Resposta. |
-| **Denúncia** | Sinalização feita por um Jogador sobre um conteúdo que possivelmente viola as diretrizes. Entra na Fila de Denúncias. |
-| **Fila de Denúncias** | Conjunto de Denúncias pendentes de análise na Central de Moderação. |
-| **Central de Moderação** | Área restrita a Moderadores e Administradores para analisar Denúncias e aplicar Ações Moderativas. |
-| **Ação Moderativa** | Intervenção sobre um conteúdo ou usuário: ocultar, editar, mover, excluir, encerrar discussão ou advertir. |
-| **Justificativa** | Texto obrigatório que explica toda remoção ou ocultação feita pela moderação. |
-| **Advertência** | Punição registrada contra um usuário por violação das diretrizes. |
-| **Log de Moderação** | Registro imutável de cada Ação Moderativa, com moderador, tipo de ação, conteúdo afetado, justificativa e data e hora. |
-| **Mensagem de Sistema** | Texto que substitui o conteúdo de uma postagem removida pela moderação, mantendo a árvore de Respostas. |
-| **Marketplace** | Área de compra, venda e troca de jogos físicos ou digitais entre Jogadores. |
-| **Anúncio** | Oferta de um jogo do Catálogo feita por um Vendedor, com preço, fotos, Estado de Conservação, Tipo de Negociação e localidade. |
-| **Estado de Conservação** | Condição do item anunciado: Novo, Excelente, Usado ou Com marcas. |
-| **Tipo de Negociação** | Modalidade aceita no Anúncio: Venda, Troca ou Ambos. |
-| **Mídia do Jogo** | Formato do item anunciado: Físico ou Digital. |
-| **Foto do Anúncio** | Imagem do produto real. Todo Anúncio exige pelo menos uma. |
-| **Ciclo de Vida do Anúncio** | Sequência de status do Anúncio: Ativo, Pausado, Em Negociação, Vendido ou Cancelado. |
-| **Conversa** | Canal privado entre Comprador e Vendedor aberto a partir de um Anúncio Ativo. Existe no máximo uma por par de usuários e Anúncio. |
-| **Mensagem** | Texto trocado entre Comprador e Vendedor dentro da Conversa. As recebidas ficam como não lidas até o destinatário abrir a Conversa. |
-| **Proposta** | Oferta formal de valor ou de troca enviada pelo Comprador na Conversa. Status: Pendente, Aceita, Recusada, Cancelada (pelo Comprador) ou Expirada (Reserva vencida). Só uma Proposta Pendente por Conversa. |
-| **Prazo para Pagar** | 48 horas, contadas do aceite da Proposta, para o Comprador gerar o Pedido. Vencido o prazo, a Proposta expira e o Anúncio volta a Ativo. |
-| **Reserva** | Efeito do aceite de uma Proposta: o Anúncio passa a Em Negociação e sai da disputa de outros compradores. |
-| **Pedido** | Registro da transação, com Forma de Pagamento, Endereço de Entrega, Opção de Frete e status. Nasce de uma Proposta aceita ou de uma Compra Direta. |
-| **Compra Direta** | Pedido gerado direto de um Anúncio Ativo, pelo preço anunciado, sem passar por Proposta. Anúncios só de troca não aceitam Compra Direta. |
-| **Origem do Pedido** | Indica de onde o Pedido veio: Proposta ou Compra Direta. |
-| **Status do Pedido** | Aguardando Envio, Enviado, Concluído ou Cancelado (prazo de envio vencido). |
-| **Endereço de Entrega** | Destinatário, CEP, rua, número, complemento (opcional), cidade e UF para onde o item é enviado. Obrigatório no checkout. |
-| **Opção de Frete** | Envio Seguro ou Expresso, cada uma com valor fixo simulado, somado ao valor do item no total do Pedido. |
-| **Forma de Pagamento** | Meio escolhido no checkout: Cartão (simulado), PIX ou Saldo da Carteira. |
-| **Carteira** | Saldo interno do usuário, criado automaticamente na primeira transação e usado como Forma de Pagamento e como destino dos valores liberados ao Vendedor. |
-| **Custódia (Escrow)** | Retenção do valor pago até a confirmação de recebimento pelo Comprador ou o fim do Prazo de Tolerância. |
-| **Status do Pagamento** | Em Custódia (pago e retido), Liberado (creditado ao Vendedor) ou Reembolsado (Pedido cancelado). |
-| **Reembolso** | Devolução do valor ao Comprador quando o Pedido é cancelado: estorno simulado no cartão ou no PIX, ou crédito na Carteira. |
-| **Prazo de Tolerância** | Período de 7 dias após o envio (registro do Código de Rastreio) ao fim do qual, sem confirmação do Comprador, o valor em Custódia é liberado automaticamente ao Vendedor. |
-| **Código de Rastreio** | Identificador de envio que o Vendedor deve registrar em até 3 dias úteis após a confirmação do pagamento. |
-| **Avaliação de Negociação** | Nota de 1 a 5, Tags de Comportamento e comentário que uma parte dá à outra após um Pedido Concluído. |
-| **Tags de Comportamento** | Rótulos da Avaliação de Negociação, como "Envio rápido", "Produto como descrito" e "Bom comunicador". |
-| **Reputação** | Média das Avaliações de Negociação recebidas por um usuário, com o total de Negociações Bem-sucedidas. |
+| Termo do Negócio | Significado / Contexto dentro do Sistema | No código |
+|---|---|---|
+| **Jogador** | Usuário registrado da plataforma. Avalia jogos, organiza sua biblioteca, mantém o Journal, participa do fórum, negocia no Marketplace e possui um Perfil Público. | `Usuario` com `Papel.COMUM` |
+| **Desenvolvedor (Criador de Jogos)** | Papel de usuário vinculado a um Perfil de Desenvolvedora ativo. Pode cadastrar jogos manualmente no Catálogo e manter o perfil institucional do estúdio. | `Papel.DESENVOLVEDOR`; `Usuario.desenvolvedoraId` |
+| **Administrador** | Papel de gestão. Edita metadados e remove jogos e Desenvolvedoras, gerencia Lançamentos Futuros, cria Similaridades Manuais e acessa a Central de Moderação. | `Papel.ADMINISTRADOR` |
+| **Moderador** | Papel que acessa a Central de Moderação para analisar Denúncias e aplicar Ações Moderativas no fórum e nos comentários. | `Papel.MODERADOR` |
+| **Comprador / Vendedor** | Papéis contextuais que um Jogador assume em uma negociação do Marketplace. Não são perfis fixos: o mesmo Jogador pode vender um jogo e comprar outro. | `PapelNaNegociacao` (`COMPRADOR`, `VENDEDOR`); `compradorId` e `vendedorId` na `ConversaChat` e no `PedidoMarketplace` |
+| **Perfil Público** | Página do Jogador com Biografia, Capa de Perfil, Favoritos, jogos em Currently Playing e Entradas públicas do Journal. | `ConsultarPerfilPublico` (dados do `Usuario` e do `PerfilFavoritos`) |
+| **Biografia** | Texto de apresentação do Perfil Público, limitado a 500 caracteres. | `Usuario.bio` (`Usuario.BIO_MAXIMA` = 500) |
+| **Capa de Perfil** | Imagem de destaque do Perfil Público. A URL só é aceita com extensão .png, .jpg ou .webp. | `Usuario.bannerUrl`, validada por `CapaDePerfil` |
+| **Jogo** | Título do Catálogo. Entidade central do sistema, em torno da qual se organizam Reviews, Listas, Wishlist, Journal, conclusões, Tópicos e Anúncios. | `Jogo` |
+| **Catálogo** | Conjunto de jogos armazenados localmente, alimentado pela Base Externa ou pelo cadastro manual de Criadores. | `JogoRepositorio`, `ConsultarCatalogo` |
+| **Base Externa de Jogos** | Catálogo público de terceiros de onde o sistema importa metadados (título, resumo, capa, capturas, data de lançamento). No Game Tracker é a loja Steam, identificada pelo Identificador Externo (o *appid*). A importação nunca duplica: um identificador já existente vira atualização (F-01 RN 1). | `ImportadorJogoExterno` (`ImportarJogoSteam`); capturas por `BuscadorDeCapturas` |
+| **Identificador Externo** | Código do jogo na Base Externa. Se já existe no banco local, a importação atualiza o registro em vez de inserir outro. | `Jogo.identificadorExterno` |
+| **Origem do Cadastro** | Indica como o jogo entrou no Catálogo: API (Base Externa) ou Manual/Criador. | `OrigemJogo` (`API`, `MANUAL_CRIADOR`) |
+| **Status de Ativação** | Estado do jogo ou da Desenvolvedora no Catálogo: Ativo ou Inativo (excluído logicamente). | `StatusCatalogo` (`ATIVO`, `INATIVO`) no `Jogo`; `Desenvolvedora.ativa` |
+| **Desenvolvedora** | Estúdio ou desenvolvedor independente responsável por jogos, com Perfil Institucional (biografia, site, redes e país). | `Desenvolvedora` |
+| **Gênero** | Classificação temática do jogo (RPG, Aventura, Estratégia etc.), usada em filtros e no cálculo de Similaridade. Só pode ser excluída quando nenhum jogo a utiliza. | `Genero` |
+| **Plataforma** | Sistema em que o jogo foi jogado (PC, console, mobile), informado como texto livre no Registro de Conclusão. Não há cadastro de Plataformas no Catálogo. | `RegistroDeConclusao.plataforma` (texto) |
+| **Exclusão Lógica (Soft Delete)** | Remoção que marca o registro como inativo ou oculto sem apagá-lo do banco, preservando os dados vinculados. | `Jogo.desativar()`, `Desenvolvedora.desativar()`, `EstadoConteudo.remover()` |
+| **Review** | Avaliação de um jogo feita por um Jogador, com Nota Geral, Notas por Categoria e texto. Existe no máximo uma por Jogador e jogo. | `Review` |
+| **Nota Geral** | Nota de 1 a 5 que resume a opinião do Jogador sobre o jogo. | `Review.notaGeral` (`NotaAvaliacao`) |
+| **Nota por Categoria** | Nota atribuída a cada categoria da Review: Gráficos, Som, Jogabilidade, Diversão e Inovação. É removida em cascata com a Review. | `NotaPorCategoria`, `CategoriaReview` |
+| **Estatística do Jogo** | Registro agregado com médias da comunidade, total de conclusões, presença em Wishlists e volume de negociações de um jogo. | `EstatisticaJogo` |
+| **Estatísticas Públicas** | Ficha de métricas exibida na página do jogo. Só é liberada quando há pelo menos 3 Reviews ativas. | `EstatisticaJogo.elegivelParaExibicao()` (`MINIMO_DE_REVIEWS_PARA_EXIBICAO` = 3) |
+| **Lista Personalizada** | Coleção temática de jogos criada pelo Jogador, com título único por usuário e no máximo 100 jogos. | `ListaPersonalizada` |
+| **Item da Lista** | Vínculo entre um jogo e uma Lista, com Nota Explicativa opcional. Um jogo aparece uma única vez por Lista. | `ItemDaLista` |
+| **Nota Explicativa** | Texto curto que justifica a presença de um jogo em uma Lista. | `ItemDaLista.notaExplicativa` |
+| **Wishlist** | Lista oficial de desejos do Jogador. Existe exatamente uma por conta e é criada automaticamente na primeira adição. | `Wishlist`, `ItemWishlist` |
+| **Prioridade** | Nível de interesse em um jogo da Wishlist: Alta, Média (padrão) ou Baixa. Define a ordem de exibição. | `PrioridadeWishlist` (`ALTA`, `MEDIA`, `BAIXA`) |
+| **Currently Playing** | Destaque do perfil com os jogos que o Jogador está jogando agora, limitado a 5 simultâneos. | `JogandoAgora` (`JogandoAgora.LIMITE` = 5) |
+| **Progresso** | Estágio de avanço em um jogo de Currently Playing: "No início", "Na metade" ou "Perto do fim". | `ProgressoJogatina` (`NO_INICIO`, `NA_METADE`, `PERTO_DO_FIM`) |
+| **Biblioteca** | Conjunto dos jogos do Catálogo que o Jogador declara ter. Ele adiciona e remove jogos pelo perfil; marcar Currently Playing ou registrar um Zerado também adiciona o jogo. Favoritos e Entradas manuais do Journal só usam jogos da Biblioteca. | `ItemBiblioteca`, `BibliotecaRepositorio` |
+| **Favorito** | Jogo da Biblioteca fixado no Perfil Público como um dos preferidos do Jogador. | `PerfilFavoritos` |
+| **Slot** | Posição de 1 a 4 ocupada por um Favorito. Um jogo nunca ocupa dois Slots. | posição na lista `PerfilFavoritos.jogos` (1 a 4) |
+| **Registro de Conclusão ("Zerado")** | Registro de que o Jogador terminou um jogo, com data, Plataforma, horas jogadas e marcação de Platina. | `RegistroDeConclusao` |
+| **Platina (100%)** | Marcação de conclusão completa de um jogo. Só é aceita quando a conclusão principal está ativa. | `RegistroDeConclusao.platina` |
+| **Contador de Conclusões** | Total de vezes que um Jogador zerou um jogo. Aumenta a cada novo registro e diminui a cada exclusão. | `RegistroDeConclusaoRepositorio.contarPorJogo`, `ResumoJogoZerado.totalConclusoes` |
+| **Lançamento Futuro** | Jogo ainda não lançado, com Data Prevista de Lançamento posterior à data atual. Passa a "Lançado" quando a data confirmada chega. | `LancamentoFuturo`, `StatusLancamento` (`FUTURO_LANCAMENTO`, `LANCADO`) |
+| **Tipo de Data de Lançamento** | Confirmada (data oficial: muda o status para "Lançado" e dispara os alertas) ou Estimada (previsão exibida na agenda, sem alerta nem mudança de status até ser confirmada). | `TipoDataLancamento` (`CONFIRMADA`, `ESTIMADA`) |
+| **Interesse em Lançamento** | Marcação "Quero jogar no lançamento" feita pelo Jogador; pode ser ativada e desativada a qualquer momento. | `InteresseEmLancamento` |
+| **Notificação de Lançamento** | Alerta agendado no banco para ser disparado 24 horas antes do lançamento aos Jogadores interessados. | `NotificacaoLancamento` |
+| **Histórico de Alterações de Cronograma** | Registro de cada mudança na Data Prevista de Lançamento, usado para avisar os interessados. | `AlteracaoCronograma` (`LancamentoFuturo.historico`) |
+| **Similaridade** | Relação bidirecional entre dois jogos calculada por gêneros, tags e estúdio. Nunca liga um jogo a ele mesmo. | `SimilaridadeJogo` |
+| **Grau de Relevância** | Pontuação de uma Similaridade, usada para ordenar as sugestões. É rebaixado quando o par ultrapassa 15 Feedbacks negativos. | `SimilaridadeJogo.grauRelevancia()` |
+| **Feedback de Sugestão** | Avaliação de relevância de uma sugestão ("Útil" ou "Não relevante"). Um por Jogador e por par de jogos. | `FeedbackDeSugestao`, `TipoFeedback` (`UTIL`, `NAO_RELEVANTE`) |
+| **Similaridade Manual (Override)** | Conexão de similaridade criada ou removida por um Administrador, que prevalece sobre o cálculo automático. | `OrigemSimilaridade.MANUAL`, `AjustarSimilaridadeManual` |
+| **Journal** | Diário de bordo pessoal do Jogador, com Entradas manuais e automáticas. | `EntradaDeJournalRepositorio`, `ConsultarJournal` |
+| **Entrada de Journal** | Registro do Journal com texto, data da sessão, jogo opcional, Tags, Anexos e indicação de Spoiler. | `EntradaDeJournal` |
+| **Anexo de Journal** | Imagem vinculada a uma Entrada. Cada Entrada aceita no máximo 3. | `AnexoJournal` (`EntradaDeJournal.LIMITE_DE_ANEXOS` = 3) |
+| **Revisão de Journal** | Versão imutável e numerada do texto de uma Entrada manual (título, texto, jogo, data, Tags e Spoiler), visível só para o dono. Restaurar uma Revisão gera uma nova, sem recuperar Anexos excluídos. | `RevisaoJournal` |
+| **Spoiler** | Marcação de uma Entrada que revela partes da história; o texto fica mascarado até o leitor clicar para exibi-lo. | `EntradaDeJournal.contemSpoiler`, `SpoilerMascaradoDecorator` |
+| **Tipo de Origem** | Indica se a Entrada foi escrita pelo Jogador (MANUAL) ou gerada pelo sistema (AUTOMATICO). | `TipoOrigem` (`MANUAL`, `AUTOMATICO`) |
+| **Evento de Plataforma** | Fato relevante publicado por outra funcionalidade (Review publicada, jogo zerado, compra concluída) que gera uma Entrada Automática. | `TipoEventoPlataforma`; eventos `ReviewPublicada`, `JogoZerado`, `CompraConcluida` |
+| **Entrada Automática** | Entrada criada pelo sistema a partir de um Evento de Plataforma. Seu texto principal não pode ser editado pelo Jogador. | `EntradaDeJournal.criarAutomatica()`, `GerarEntradaAutomatica` |
+| **Timeline** | Linha do tempo unificada do Jogador, com Entradas manuais e automáticas em ordem cronológica. | `ConsultarTimeline` |
+| **Tópico** | Discussão do fórum, geral ou atrelada a um jogo, com Status Aberto, Resolvido ou Encerrado. | `TopicoDeForum`, `StatusTopico` (`ABERTO`, `RESOLVIDO`, `ENCERRADO`) |
+| **Resposta** | Mensagem publicada dentro de um Tópico, podendo responder a outra Resposta (encadeamento). | `RespostaForum` (`respostaPaiId`) |
+| **Tópico Encerrado** | Tópico que não aceita novas Respostas, edições nem exclusões por usuários comuns. | `StatusTopico.ENCERRADO` |
+| **Janela de Edição** | Prazo de 48 horas após a publicação dentro do qual o autor pode editar um Tópico ou uma Resposta. | `TopicoDeForum.PRAZO_DE_EDICAO` (48 h) |
+| **Imagem do Fórum** | Arquivo anexado a um Tópico ou Resposta. Aceita PNG, JPG ou WEBP de até 5 MB, conferidos pelo conteúdo do arquivo e não só pela extensão. Some das consultas públicas quando a postagem é ocultada ou removida pela moderação (F-14). | `ImagensDoForum` |
+| **Contador de Respostas / Data da Última Atividade** | Indicadores do Tópico atualizados a cada criação, edição ou exclusão de Resposta. | `TopicoDeForum.totalRespostas()`, `TopicoDeForum.dataUltimaAtividade` |
+| **Denúncia** | Sinalização feita por um Jogador sobre um conteúdo que possivelmente viola as diretrizes. Entra na Fila de Denúncias. | `DenunciaConteudo`, `StatusDenuncia` (`PENDENTE`, `PROCEDENTE`, `IMPROCEDENTE`) |
+| **Fila de Denúncias** | Conjunto de Denúncias pendentes de análise na Central de Moderação. | `DenunciaRepositorio.filaDePendentes` |
+| **Central de Moderação** | Área restrita a Moderadores e Administradores para analisar Denúncias e aplicar Ações Moderativas. | `GerenciarModeracao`, rota `/moderacao` |
+| **Ação Moderativa** | Intervenção sobre um conteúdo ou usuário: ocultar, editar, mover, excluir, encerrar discussão, marcar ou retirar o aviso 18+, reverter uma ocultação ou exclusão, arquivar uma Denúncia ou advertir. | `AcaoModeracao`, `FluxoAcaoModerativa` |
+| **Justificativa** | Texto obrigatório que explica toda remoção ou ocultação feita pela moderação. | `LogDeModeracao.justificativa` |
+| **Advertência** | Punição registrada contra um usuário por violação das diretrizes. | `Advertencia` |
+| **Log de Moderação** | Registro imutável de cada Ação Moderativa, com moderador, tipo de ação, conteúdo afetado, justificativa e data e hora. | `LogDeModeracao` |
+| **Mensagem de Sistema** | Texto que substitui o conteúdo de uma postagem removida pela moderação, mantendo a árvore de Respostas. | `ConteudoRemovidoDecorator.MENSAGEM` |
+| **Marketplace** | Área de compra, venda e troca de jogos físicos ou digitais entre Jogadores. | pacote `marketplace` |
+| **Anúncio** | Oferta de um jogo do Catálogo feita por um Vendedor, com preço, fotos, Estado de Conservação, Tipo de Negociação e localidade. | `AnuncioMarketplace` |
+| **Estado de Conservação** | Condição do item anunciado: Novo, Excelente, Usado ou Com marcas. | `EstadoConservacao` (`NOVO`, `EXCELENTE`, `USADO`, `COM_MARCAS`) |
+| **Tipo de Negociação** | Modalidade aceita no Anúncio: Venda, Troca ou Ambos. | `TipoNegociacao` (`VENDA`, `TROCA`, `AMBOS`) |
+| **Mídia do Jogo** | Formato do item anunciado: Físico ou Digital. | `MidiaJogo` (`FISICO`, `DIGITAL`) |
+| **Foto do Anúncio** | Imagem do produto real. Todo Anúncio exige pelo menos uma. | `FotoAnuncio` |
+| **Ciclo de Vida do Anúncio** | Sequência de status do Anúncio: Ativo, Pausado, Em Negociação, Vendido ou Cancelado. | `StatusAnuncio`, `CicloDeVidaAnuncio` |
+| **Conversa** | Canal privado entre Comprador e Vendedor aberto a partir de um Anúncio Ativo. Existe no máximo uma por par de usuários e Anúncio. | `ConversaChat` |
+| **Mensagem** | Texto trocado entre Comprador e Vendedor dentro da Conversa. As recebidas ficam como não lidas até o destinatário abrir a Conversa. | `MensagemChat` |
+| **Proposta** | Oferta formal de valor ou de troca enviada pelo Comprador na Conversa. Status: Pendente, Aceita, Recusada, Cancelada (pelo Comprador) ou Expirada (Reserva vencida). Só uma Proposta Pendente por Conversa. | `PropostaNegociacao`, `TipoProposta`, `StatusProposta` |
+| **Prazo para Pagar** | 48 horas, contadas do aceite da Proposta, para o Comprador gerar o Pedido. Vencido o prazo, a Proposta expira e o Anúncio volta a Ativo. | `PropostaNegociacao.PRAZO_PARA_PAGAR` (48 h) |
+| **Reserva** | Efeito do aceite de uma Proposta: o Anúncio passa a Em Negociação e sai da disputa de outros compradores. | `ConversaChat.reservaVigente()`, `StatusAnuncio.EM_NEGOCIACAO` |
+| **Pedido** | Registro da transação, com Forma de Pagamento, Endereço de Entrega, Opção de Frete e status. Nasce de uma Proposta aceita ou de uma Compra Direta. | `PedidoMarketplace` |
+| **Compra Direta** | Pedido gerado direto de um Anúncio Ativo, pelo preço anunciado, sem passar por Proposta. Anúncios só de troca não aceitam Compra Direta. | `OrigemPedido.COMPRA_DIRETA` |
+| **Origem do Pedido** | Indica de onde o Pedido veio: Proposta ou Compra Direta. | `OrigemPedido` (`PROPOSTA`, `COMPRA_DIRETA`) |
+| **Status do Pedido** | Aguardando Envio, Enviado, Concluído ou Cancelado (prazo de envio vencido). | `StatusPedido` (`AGUARDANDO_ENVIO`, `ENVIADO`, `CONCLUIDO`, `CANCELADO`) |
+| **Endereço de Entrega** | Destinatário, CEP, rua, número, complemento (opcional), cidade e UF para onde o item é enviado. Obrigatório no checkout. | `EnderecoEntrega` |
+| **Opção de Frete** | Envio Seguro ou Expresso, cada uma com valor fixo simulado, somado ao valor do item no total do Pedido. | `OpcaoFrete` (`ENVIO_SEGURO`, `EXPRESSO`) |
+| **Forma de Pagamento** | Meio escolhido no checkout: Cartão (simulado), PIX ou Saldo da Carteira. | `FormaPagamento` (`CARTAO`, `PIX`, `SALDO_CARTEIRA`), `EstrategiaDePagamento` |
+| **Carteira** | Saldo interno do usuário, criado automaticamente na primeira transação e usado como Forma de Pagamento e como destino dos valores liberados ao Vendedor. | `Carteira` |
+| **Custódia (Escrow)** | Retenção do valor pago até a confirmação de recebimento pelo Comprador ou o fim do Prazo de Tolerância. | `StatusPagamento.EM_CUSTODIA`, `TransacaoPagamento` |
+| **Status do Pagamento** | Em Custódia (pago e retido), Liberado (creditado ao Vendedor) ou Reembolsado (Pedido cancelado). | `StatusPagamento` (`EM_CUSTODIA`, `LIBERADO`, `REEMBOLSADO`) |
+| **Reembolso** | Devolução do valor ao Comprador quando o Pedido é cancelado: estorno simulado no cartão ou no PIX, ou crédito na Carteira. | `EstrategiaDePagamento.reembolsar()` |
+| **Prazo de Tolerância** | Período de 7 dias após o envio (registro do Código de Rastreio) ao fim do qual, sem confirmação do Comprador, o valor em Custódia é liberado automaticamente ao Vendedor. | `PedidoMarketplace.TOLERANCIA_APOS_ENVIO` (7 dias) |
+| **Código de Rastreio** | Identificador de envio que o Vendedor deve registrar em até 3 dias úteis após a confirmação do pagamento. | `PedidoMarketplace.codigoRastreio` (`DIAS_UTEIS_PARA_ENVIO` = 3) |
+| **Avaliação de Negociação** | Nota de 1 a 5, Tags de Comportamento e comentário que uma parte dá à outra após um Pedido Concluído. | `AvaliacaoMarketplace` |
+| **Tags de Comportamento** | Rótulos da Avaliação de Negociação: "Envio rápido", "Produto como descrito", "Bom comunicador" e "Pagamento rápido". | `TagComportamento` |
+| **Reputação** | Média das Avaliações de Negociação recebidas por um usuário, com o total de Negociações Bem-sucedidas. | `ReputacaoUsuario` |
