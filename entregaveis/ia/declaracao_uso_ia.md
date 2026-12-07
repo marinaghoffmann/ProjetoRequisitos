@@ -18,7 +18,7 @@ descritas abaixo. As interações registradas ficam em [`interacoes/`](interacoe
 | Claude (Anthropic) e Claude Code | Davi Marques | Backend, steps BDD, telas e documentação da F-18 (anúncios), da F-13 (fórum), da F-17 (estatísticas), da F-16 (journal automático) e da F-21 (reputação); ligação da wishlist (F-06) às estatísticas (ver [registro](interacoes/davi-claude-2026-10-a-11.md)) |
 | Figma e Figma Make | Davi Marques | Protótipo e exportação do protótipo funcional |
 | `TODO(grupo)` | Henrique Brito | `TODO(grupo)` |
-| `TODO(Bruno)` | Bruno Mayer | `TODO(Bruno)`: ferramentas usadas na F-08, F-11 e F-15, incluindo o histórico de revisões do Journal (`1ec0936`, `934d42d`) |
+| OpenAI Codex | Bruno Mayer | F-08 (registros de conclusão), F-06 (favoritos e perfil público) e F-12 (journal, anexos, spoilers e histórico textual de revisões); apoio a testes manuais e documentação (ver [registro](interacoes/bruno-codex-2026-11-a-12.md)) |
 
 ## 2. Em quais artefatos e fases
 
@@ -32,10 +32,10 @@ Marque com X onde houve uso de IA. Deixe em branco onde não houve.
 | Protótipo (Figma Make) | X | O Figma Make é uma ferramenta de geração assistida por IA. Davi: protótipo no Figma e exportação do protótipo funcional com o Figma Make |
 | Modelo CML (Context Mapper) | X | Correção de sintaxe e do Context Map em 17/11/2026 |
 | Cenários BDD (`.feature`) | X | Davi: steps da F-18, F-13, F-16, F-17 e F-21 (os `.feature` vieram das histórias do grupo); `TODO(grupo)` para as demais |
-| Código do backend | X | F-19 e F-20 (Marina); F-18, F-13, F-16, F-17 e F-21 (Davi); `TODO(grupo)` para as demais |
-| Código do frontend | X | Davi: telas do marketplace (F-18), fórum (F-13), timeline (F-16), ficha de estatísticas (F-17) e perfil do vendedor (F-21); `TODO(grupo)` para as demais |
+| Código do backend | X | F-19 e F-20 (Marina); F-18, F-13, F-16, F-17 e F-21 (Davi); F-08, F-06 e F-12 (Bruno); `TODO(grupo)` para as demais |
+| Código do frontend | X | Davi: telas do marketplace (F-18), fórum (F-13), timeline (F-16), ficha de estatísticas (F-17) e perfil do vendedor (F-21); Bruno: telas de favoritos, perfil público e journal; `TODO(grupo)` para as demais |
 | Infraestrutura (Docker) | X | `docker-compose.yml` e Dockerfiles em 17/11/2026 |
-| README e documentação | X | README, `docs/` e esta pasta em 17/11/2026; documentação da API e das regras da F-18, F-13, F-16, F-17 e F-21 (Davi) |
+| README e documentação | X | README, `docs/` e esta pasta em 17/11/2026; documentação da API e das regras da F-18, F-13, F-16, F-17 e F-21 (Davi); descrição e registro de uso de IA nas F-08, F-06 e F-12 (Bruno) |
 
 ## 3. Como o resultado foi revisado
 
@@ -46,6 +46,7 @@ Marque com X onde houve uso de IA. Deixe em branco onde não houve.
 - As mudanças entram por Pull Request e passam pela revisão de pelo menos um colega (`CONTRIBUTING.md`).
 - Davi: cada funcionalidade foi conferida contra as regras de negócio da história e os cenários do `.feature`, com
   `./mvnw verify` verde antes de cada commit; o código entrou por Pull Request e o diff foi lido antes de abrir cada um.
+- Bruno: compilou e executou o projeto, conferiu manualmente os fluxos das F-08, F-06 e F-12 pela interface e apresentou a F-12 ao professor para validação; as alterações foram submetidas em Pull Requests.
 - `TODO(grupo)`: cada integrante descreve aqui, em uma frase, como revisou o que a IA produziu para ele.
 
 ## 4. Responsáveis
@@ -57,4 +58,4 @@ Marque com X onde houve uso de IA. Deixe em branco onde não houve.
 | Caio Ferreira | `TODO(grupo)` |
 | Davi Marques | Davi Marques Oliveira |
 | Henrique Brito | `TODO(grupo)` |
-| Bruno Mayer | `TODO(grupo)` |
+| Bruno Mayer | Bruno Mayer |
