@@ -4,9 +4,9 @@
 |---|---|
 | Integrante | Marina Hoffmann |
 | Ferramentas | Claude (Anthropic), pelo navegador, no planejamento; Claude Code (Anthropic), no VS Code, no restante |
-| Datas | 23/10, 17/11, 18/11, 19/11, 23/11 e 06/12/2026 |
+| Datas | 23/10, 08/11, 11 a 19/11, 23/11 e 06/12/2026 |
 | Branches | `chore/elevar-entrega`, `chore/entrega-final`, `feat/biblioteca-perfil`, `docs/revisao-final-ajustes` |
-| Conversa completa | Planejamento (23/10): [conversa compartilhada](https://claude.ai/share/99c46a1d-f672-4ec6-b597-0db10cbe2815) e o documento gerado, exportado em [marina-claude-planejamento-2026-10-23.md](marina-claude-planejamento-2026-10-23.md) ([original](https://claude.ai/artifact/CeMRHUNYMBJ5ahtPqjAB5d)). As sessões do Claude Code estão resumidas abaixo |
+| Conversa completa | Planejamento (23/10): [conversa compartilhada](https://claude.ai/share/99c46a1d-f672-4ec6-b597-0db10cbe2815) e o documento gerado, exportado em [marina-claude-planejamento-2026-10-23.md](marina-claude-planejamento-2026-10-23.md) ([original](https://claude.ai/artifact/CeMRHUNYMBJ5ahtPqjAB5d)). As 8 sessões do Claude Code estão exportadas na seção "Conversas exportadas" |
 
 ## O que foi pedido
 
@@ -72,4 +72,19 @@ repositório (`docs/revisao-final.md`) e alinhou o CML e o glossário ao código
 - Nas funcionalidades de colegas, os `.feature` vieram das histórias do grupo; a IA não criou regras de negócio. As
   mudanças entraram por Pull Request.
 - O Docker foi testado de ponta a ponta em 17/11: frontend, rota do Angular, API e login pelo Nginx.
-- `TODO(Marina)`: confirmar como revisou o diff de cada branch antes de abrir o Pull Request.
+
+## Conversas exportadas
+
+Cada sessão do Claude Code exportada do histórico local, com as mensagens da Marina e as respostas do Claude.
+
+| Data | Assunto | Arquivo |
+|---|---|---|
+| 23/10 | Planejamento das tarefas (Claude pelo navegador) | [marina-claude-planejamento-2026-10-23.md](marina-claude-planejamento-2026-10-23.md) e [conversa compartilhada](https://claude.ai/share/99c46a1d-f672-4ec6-b597-0db10cbe2815) |
+| 08/11 | Conflitos do merge do PR #6 | [marina-claude-code-2026-11-08-c45e793c.md](marina-claude-code-2026-11-08-c45e793c.md) |
+| 11/11 | Desenvolvimento da F-19 e da F-20 | [marina-claude-code-2026-11-11-0ed5d46d.md](marina-claude-code-2026-11-11-0ed5d46d.md) |
+| 17/11 | Elevar e organizar o projeto para a entrega | [marina-claude-code-2026-11-17-934355ec.md](marina-claude-code-2026-11-17-934355ec.md) |
+| 18/11 | Revisão do PR #28 | [marina-claude-code-2026-11-18-996ce73c.md](marina-claude-code-2026-11-18-996ce73c.md) |
+| 18/11 | Entrega final: requisitos e frontend fiel ao protótipo | [marina-claude-code-2026-11-18-feec3ac4.md](marina-claude-code-2026-11-18-feec3ac4.md) |
+| 19/11 | Remoção da pasta de apresentação | [marina-claude-code-2026-11-19-492182cc.md](marina-claude-code-2026-11-19-492182cc.md) |
+| 23/11 | Conferência das alterações do Caio e do PR dele | [marina-claude-code-2026-11-23-63fee3ac.md](marina-claude-code-2026-11-23-63fee3ac.md) |
+| 06/12 | Revisão final do repositório | [marina-claude-code-2026-12-06-8178aa89.md](marina-claude-code-2026-12-06-8178aa89.md) |

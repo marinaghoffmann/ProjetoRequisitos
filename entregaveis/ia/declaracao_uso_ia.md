@@ -53,7 +53,7 @@ Marque com X onde houve uso de IA. Deixe em branco onde não houve.
 
 | Integrante | Assinatura (nome completo) |
 |---|---|
-| Marina Hoffmann | `TODO(grupo)` |
+| Marina Hoffmann | Marina Hoffmann Guimarães |
 | Lavínia Maranhão | `TODO(grupo)` |
 | Caio Ferreira | Caio Ferreira |
 | Davi Marques | Davi Marques Oliveira |

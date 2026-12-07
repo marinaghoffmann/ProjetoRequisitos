@@ -26,7 +26,7 @@ Cada arquivo tem:
 
 | Integrante | Arquivos |
 |---|---|
-| Marina Hoffmann | [marina-claude-code-2026-11-17.md](marina-claude-code-2026-11-17.md) (23/10 a 06/12) e [marina-claude-planejamento-2026-10-23.md](marina-claude-planejamento-2026-10-23.md) |
+| Marina Hoffmann | [marina-claude-code-2026-11-17.md](marina-claude-code-2026-11-17.md) (23/10 a 06/12), com as conversas exportadas listadas no fim dele |
 | Lavínia Maranhão | `TODO(grupo)` |
 | Caio Ferreira | [caio-claude-2026-11-22.md](caio-claude-2026-11-22.md) |
 | Davi Marques | [davi-claude-2026-10-a-11.md](davi-claude-2026-10-a-11.md) |
