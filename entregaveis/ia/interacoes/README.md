@@ -31,4 +31,4 @@ Cada arquivo tem:
 | Caio Ferreira | [caio-claude-2026-11-22.md](caio-claude-2026-11-22.md) · `TODO(Caio)`: exportar a conversa completa |
 | Davi Marques | [davi-claude-2026-10-a-11.md](davi-claude-2026-10-a-11.md) |
 | Henrique Brito | `TODO(grupo)` |
-| Bruno Mayer | `TODO(Bruno)` |
+| Bruno Mayer | [bruno-codex-2026-11-a-12.md](bruno-codex-2026-11-a-12.md) · `TODO(Bruno)`: anexar as conversas originais do Codex |
