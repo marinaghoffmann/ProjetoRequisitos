@@ -32,7 +32,6 @@ do Cucumber, branches e commits): [CONTRIBUTING.md](CONTRIBUTING.md). Situação
 | Automação dos cenários com Cucumber | [backend/src/test/java/com/g4/game_tracker_backend/bdd/](backend/src/test/java/com/g4/game_tracker_backend/bdd/) |
 | Declaração e interações de IA | [entregaveis/ia/](entregaveis/ia/) |
 | Contrato do anúncio do marketplace | [entregaveis/contratos/contrato_anuncio.md](entregaveis/contratos/contrato_anuncio.md) |
-| Slides da apresentação | [entregaveis/apresentacao/](entregaveis/apresentacao/) |
 
 ## Funcionalidades por contexto
 

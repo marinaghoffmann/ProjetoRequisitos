@@ -85,5 +85,4 @@ Total: 277 cenários executados e nenhum `@pendente` (cada linha de `Exemplos` c
 - [ ] **Trocar os segredos vazados**: gerar outra `APP_SECURITY_JWT_SECRET` (`openssl rand -base64 32`) e outra senha
       de admin em todo ambiente que usou os valores do antigo `.env.backup`.
 - [ ] Cada integrante anexa as suas interações de IA em `entregaveis/ia/interacoes/` e completa a declaração.
-- [ ] Exportar os slides para `entregaveis/apresentacao/`.
 - [x] Exportar as telas do protótipo do Figma Make para `entregaveis/prototipo/telas/` (referência da paridade; ver [front-paridade.md](front-paridade.md)).
