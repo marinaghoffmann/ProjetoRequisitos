@@ -14,7 +14,7 @@ descritas abaixo. As interações registradas ficam em [`interacoes/`](interacoe
 |---|---|---|
 | Claude Code (Anthropic) | Marina Hoffmann | Diagnóstico da entrega, refatoração da camada de aplicação da F-19 e da F-20, padrões Proxy e Template Method, correção do CML, Docker e documentação (ver [registro de 17/11/2026](interacoes/marina-claude-code-2026-11-17.md)) |
 | `TODO(grupo)` | Lavínia Maranhão | `TODO(grupo)` |
-| Claude (Anthropic), pelo navegador; GitHub Copilot; Claude Haiku 5.5 | Caio Ferreira | F-01 (catálogo e importação), F-06 (wishlist), F-07 (Currently Playing), biblioteca no perfil e ajustes de CSS (ver [registro](interacoes/caio-claude-2026-11-22.md)); fluxos administrativos com o Copilot (`7a73b90`) e ajustes de revisão do cadastro manual com o Claude Haiku (`15f2f90`), conforme a coautoria dos commits. `TODO(Caio)`: confirmar e registrar essas duas interações |
+| Claude (Anthropic), pelo navegador; GitHub Copilot; Claude Haiku 5.5 | Caio Ferreira | F-01 (catálogo e importação), F-06 (wishlist), F-07 (Currently Playing), biblioteca no perfil e ajustes de CSS (ver [registro](interacoes/caio-claude-2026-11-22.md)); fluxos administrativos com o Copilot (`7a73b90`) e revisão e ajustes do cadastro manual com o Claude Haiku 5.5 (`15f2f90`, conversa em [`caio-claude-haiku-2026-12-02.txt`](interacoes/caio-claude-haiku-2026-12-02.txt)). A conversa com o Copilot não pode ser exportada: o registro foi apagado. |
 | Claude (Anthropic) e Claude Code | Davi Marques | Backend, steps BDD, telas e documentação da F-18 (anúncios), da F-13 (fórum), da F-17 (estatísticas), da F-16 (journal automático) e da F-21 (reputação); ligação da wishlist (F-06) às estatísticas (ver [registro](interacoes/davi-claude-2026-10-a-11.md)) |
 | Figma e Figma Make | Davi Marques | Protótipo e exportação do protótipo funcional |
 | `TODO(grupo)` | Henrique Brito | `TODO(grupo)` |
@@ -54,7 +54,7 @@ Marque com X onde houve uso de IA. Deixe em branco onde não houve.
 |---|---|
 | Marina Hoffmann | `TODO(grupo)` |
 | Lavínia Maranhão | `TODO(grupo)` |
-| Caio Ferreira | `TODO(grupo)` |
+| Caio Ferreira | Caio Ferreira |
 | Davi Marques | Davi Marques Oliveira |
 | Henrique Brito | `TODO(grupo)` |
 | Bruno Mayer | `TODO(grupo)` |
