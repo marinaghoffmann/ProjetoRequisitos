@@ -6,7 +6,7 @@
 | Ferramentas | Claude (Anthropic) e Claude Code, no terminal; Figma e Figma Make no protótipo |
 | Datas | 29/10, 30/10, 06/11, 09/11 e 18/11/2026 |
 | Branches | `Davi`, `feat/f16-timeline-automatica`, `feat/f21-reputacao`, `feat/f17-wishlist-estatisticas` |
-| Conversa completa | `TODO(Davi)`: exportar com `/export` no Claude Code e salvar ao lado deste arquivo como `davi-claude-code-2026-11-18.txt` |
+| Conversa completa | Resumida neste arquivo |
 
 ## O que foi pedido
 

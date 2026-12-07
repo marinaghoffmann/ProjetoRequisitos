@@ -6,7 +6,7 @@
 | Ferramenta | OpenAI Codex, no VS Code |
 | Datas | 17/11, 18/11, 30/11 e 06/12/2026 |
 | Branches | `feat/f8-conclusoes`, `feat/f6-favoritos-perfil`, `feat/f12-journal`, `feat/f12-historico-journal` |
-| Conversa completa | `TODO(Bruno)`: exportar ou compartilhar as conversas originais do Codex e anexá-las a este diretório |
+| Conversa completa | Resumida neste arquivo |
 
 ## O que foi pedido
 

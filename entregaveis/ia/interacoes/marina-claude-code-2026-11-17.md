@@ -1,14 +1,17 @@
-# Marina Hoffmann · Claude Code · 17/11 a 06/12/2026
+# Marina Hoffmann · Claude e Claude Code · 23/10 a 06/12/2026
 
 | | |
 |---|---|
 | Integrante | Marina Hoffmann |
-| Ferramenta | Claude Code (Anthropic), no VS Code |
-| Datas | 17/11, 18/11, 19/11, 23/11 e 06/12/2026 |
+| Ferramentas | Claude (Anthropic), pelo navegador, no planejamento; Claude Code (Anthropic), no VS Code, no restante |
+| Datas | 23/10, 17/11, 18/11, 19/11, 23/11 e 06/12/2026 |
 | Branches | `chore/elevar-entrega`, `chore/entrega-final`, `feat/biblioteca-perfil`, `docs/revisao-final-ajustes` |
-| Conversa completa | `TODO(Marina)`: exportar com `/export` no Claude Code e salvar ao lado deste arquivo (`marina-claude-code-AAAA-MM-DD.txt`, um por sessão) |
+| Conversa completa | Planejamento (23/10): [conversa compartilhada](https://claude.ai/share/99c46a1d-f672-4ec6-b597-0db10cbe2815) e o documento gerado, exportado em [marina-claude-planejamento-2026-10-23.md](marina-claude-planejamento-2026-10-23.md) ([original](https://claude.ai/artifact/CeMRHUNYMBJ5ahtPqjAB5d)). As sessões do Claude Code estão resumidas abaixo |
 
 ## O que foi pedido
+
+Em 23/10, no Claude pelo navegador, o planejamento das tarefas do grupo: divisão das funcionalidades, ondas de
+entrega, dependências, definição de pronto, padrões de projeto por integrante e inconsistências das histórias.
 
 Um roteiro em fases para "elevar e organizar o projeto para a entrega final", usando o PetCollar como
 referência: diagnóstico, higiene do repositório, arquitetura limpa e DDD, funcionalidades pendentes,
@@ -21,6 +24,12 @@ listados na tabela abaixo, com a funcionalidade e o integrante responsável. Em 
 repositório (`docs/revisao-final.md`) e alinhou o CML e o glossário ao código.
 
 ## O que foi feito e aproveitado
+
+### Planejamento
+
+| Data | Resultado | Arquivo |
+|---|---|---|
+| 23/10 | Plano de tarefas em 5 ondas (T01 a T35), com responsáveis, dependências, definição de pronto e padrões de projeto | [marina-claude-planejamento-2026-10-23.md](marina-claude-planejamento-2026-10-23.md) |
 
 ### Funcionalidades da Marina (F-19 e F-20)
 
